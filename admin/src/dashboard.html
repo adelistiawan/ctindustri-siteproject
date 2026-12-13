@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Analytics Dashboard | Admin</title>
+  </head>
+  <body
+    x-data="{ page: 'ecommerce', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="darkMode = JSON.parse(localStorage.getItem('darkMode')); $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <include src="./partials/preloader.html"></include>
+    <div class="flex h-screen overflow-hidden">
+      <include src="./partials/sidebar.html"></include>
+      <div class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        <include src="./partials/overlay.html" />
+        <include src="./partials/header.html" />
+
+        <main>
+          <div class="mx-auto max-w-[1536px] p-4 md:p-6">
+            
+            <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 class="text-title-md2 font-bold text-black dark:text-white">Dashboard Overview</h2>
+            </div>
+
+            <!-- Dashboard Metric Cards (Now 2 columns on desktop) -->
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 2xl:gap-7.5 mb-6">
+              
+              <!-- PO Metric -->
+              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div class="flex justify-between items-center">
+                  <div class="flex-1 pr-4 min-w-0">
+                    <span class="text-sm font-medium text-gray-500 block mb-1">Total Purchase Orders</span>
+                    <h4 class="text-3xl sm:text-4xl font-bold text-black dark:text-white truncate" id="metric-po-value">Rp 0</h4>
+                  </div>
+                  <div class="flex shrink-0 h-14 w-14 items-center justify-center rounded-full bg-blue-50 dark:bg-blue-900/20">
+                    <svg class="fill-blue-500" width="28" height="28" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 3H5C3.89543 3 3 3.89543 3 5V19C3 20.1046 3.89543 21 5 21H19C20.1046 21 21 20.1046 21 19V5C21 3.89543 20.1046 3 19 3ZM19 19H5V5H19V19ZM17 15H7V17H17V15ZM17 11H7V13H17V11ZM17 7H7V9H17V7Z"/></svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Invoice Metric -->
+              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div class="flex justify-between items-center">
+                  <div class="flex-1 pr-4 min-w-0">
+                    <span class="text-sm font-medium text-gray-500 block mb-1">Total Invoiced</span>
+                    <h4 class="text-3xl sm:text-4xl font-bold text-black dark:text-white truncate" id="metric-invoice-value">Rp 0</h4>
+                  </div>
+                  <div class="flex shrink-0 h-14 w-14 items-center justify-center rounded-full bg-green-50 dark:bg-green-900/20">
+                    <svg class="fill-green-500" width="28" height="28" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20ZM13 7H11V11H7V13H11V17H13V13H17V11H13V7Z"/></svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pending Approvals Metric -->
+              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div class="flex justify-between items-center">
+                  <div class="flex-1 pr-4 min-w-0">
+                    <span class="text-sm font-medium text-gray-500 block mb-1">Pending PO Approvals</span>
+                    <h4 class="text-3xl sm:text-4xl font-bold text-black dark:text-white truncate" id="metric-active-pos">0</h4>
+                  </div>
+                  <div class="flex shrink-0 h-14 w-14 items-center justify-center rounded-full bg-orange-50 dark:bg-orange-900/20">
+                    <svg class="fill-orange-500" width="28" height="28" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20ZM13 7H11V13.4142L15.2929 17.7071L16.7071 16.2929L13 12.5858V7Z"/></svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unpaid Invoices Metric -->
+              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div class="flex justify-between items-center">
+                  <div class="flex-1 pr-4 min-w-0">
+                    <span class="text-sm font-medium text-gray-500 block mb-1">Unpaid Invoices</span>
+                    <h4 class="text-3xl sm:text-4xl font-bold text-black dark:text-white truncate" id="metric-unpaid-invoices">0</h4>
+                  </div>
+                  <div class="flex shrink-0 h-14 w-14 items-center justify-center rounded-full bg-red-50 dark:bg-red-900/20">
+                    <svg class="fill-red-500" width="28" height="28" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20ZM11 7H13V13H11V7ZM11 15H13V17H11V15Z"/></svg>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Purchasing Delivery Reminders -->
+            <div id="purchasingAlertsSection" class="mb-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Purchasing Delivery Reminders</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Visual summary of items within 3 days before Delivery Date and overdue deliveries.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <span id="badge-pur-due-soon" class="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 px-3 py-1">Due &le; 3 Days: 0</span>
+                  <span id="badge-pur-overdue" class="inline-flex items-center gap-1 rounded-full bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300 px-3 py-1">Overdue: 0</span>
+                  <a href="data-tables.html" class="ml-1 text-brand-500 hover:text-brand-600 font-semibold">Update Data &rarr;</a>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-700 dark:text-gray-300">
+                    <tr>
+                      <th class="px-5 py-3 font-semibold">PO Number</th>
+                      <th class="px-5 py-3 font-semibold">PO Item</th>
+                      <th class="px-5 py-3 font-semibold">Material</th>
+                      <th class="px-5 py-3 font-semibold">Part Number</th>
+                      <th class="px-5 py-3 font-semibold">Material Description</th>
+                      <th class="px-5 py-3 font-semibold text-right">Payment Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="purchasing-alerts-tbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Recent Transactions Table -->
+            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Recent Transactions</h3>
+                <a href="data-tables.html" class="text-sm font-medium text-brand-500 hover:text-brand-600">View All Data &rarr;</a>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300">
+                    <tr>
+                      <th class="px-5 py-4 font-medium">Type</th>
+                      <th class="px-5 py-4 font-medium">Document Number</th>
+                      <th class="px-5 py-4 font-medium">Date</th>
+                      <th class="px-5 py-4 font-medium">Status</th>
+                      <th class="px-5 py-4 font-medium text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-transactions-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html> 

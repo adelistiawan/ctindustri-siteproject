@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Data Entry | Admin Dashboard</title>
+  </head>
+  <body
+    x-data="{ page: 'formLayout', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="darkMode = JSON.parse(localStorage.getItem('darkMode')); $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <include src="./partials/preloader.html"></include>
+    <div class="flex h-screen overflow-hidden">
+      <include src="./partials/sidebar.html"></include>
+      <div class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        <include src="./partials/overlay.html"></include>
+        <include src="./partials/header.html"></include>
+
+        <main>
+          <div class="mx-auto max-w-[1536px] p-4 md:p-6" x-data="{ activeTab: 'po' }">
+            
+            <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 class="text-title-md2 font-bold text-black dark:text-white">Transactional Data Entry</h2>
+            </div>
+
+            <!-- Tabs -->
+            <div class="mb-6 flex space-x-4 border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
+              <button @click="activeTab = 'po'" :class="activeTab === 'po' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchase Order (PO)</button>
+              <button @click="activeTab = 'invoice'" :class="activeTab === 'invoice' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Invoice</button>
+              <button @click="activeTab = 'purchasing'" :class="activeTab === 'purchasing' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchasing Data</button>
+            </div>
+
+            <!-- ====== PO Form Section ====== -->
+            <div x-show="activeTab === 'po'" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+              <div class="p-5 sm:p-8">
+                <form id="formPO" onsubmit="window.saveToDatabase(event, 'cti_po_db')">
+                  
+                  <div class="flex flex-col gap-6">
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-brand-500">PO Number *</label><input type="text" name="poNumber" required class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-brand-500">PO Item Number *</label><input type="text" name="poItemNumber" required class="form-input-cti w-full" /></div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">PO Date</label><input type="text" name="poDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">CTI Quotation</label><input type="text" name="ctiQuotation" class="form-input-cti w-full" /></div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Customer Part Number</label><input type="text" name="customerPartNumber" class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Part Number</label><input type="text" name="partNumber" class="form-input-cti w-full" /></div>
+                    
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Category</label>
+                      <select name="category" id="poCategory" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Category --"><option value="">-- Select Category --</option></select>
+                    </div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manufactures</label>
+                      <select name="manufactures" id="poManufactures" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Manufacture --"><option value="">-- Select Manufacture --</option></select>
+                    </div>
+
+                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Description</label><input type="text" name="description" class="form-input-cti w-full" /></div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Company Code</label>
+                      <select name="companyCode" id="poCompanyCode" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Company Code --"><option value="">-- Select Company Code --</option></select>
+                    </div>
+
+                    <div class="w-3/4">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Customer <span class="text-xs text-brand-500">(Auto-filled)</span></label>
+                      <select name="customer" id="poCustomer" class="form-input-cti w-full font-semibold text-brand-500 bg-white dark:bg-gray-900" disabled placeholder="Auto-filled from Company Code"><option value="">Auto-filled from Company Code</option></select>
+                    </div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Purchase Organization <span class="text-xs text-brand-500">(Auto-filled)</span></label>
+                      <input type="text" name="purchaseOrganization" id="poPurchOrg" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Company Code" />
+                    </div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Purchase Group <span class="text-xs text-brand-500">(Linked to Code)</span></label>
+                      <select name="purchaseGroup" id="poPurchaseGroup" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Group --"><option value="">-- Select Group --</option></select>
+                    </div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Requisitioner Address <span class="text-xs text-brand-500">(Auto-filled)</span></label>
+                      <input type="text" name="requisitionerAddress" id="poRequisitioner" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Purchase Group" />
+                    </div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Term</label>
+                      <select name="transportTerm" id="poTransTerm" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Transport Term --"><option value="">-- Select Transport Term --</option></select>
+                    </div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Delivery Term <span class="text-xs text-brand-500">(Auto-filled)</span></label>
+                      <input type="text" name="deliveryTerm" id="poDeliveryTerm" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Transport Term" />
+                    </div>
+
+                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Term Description <span class="text-xs text-brand-500">(Auto-filled)</span></label><input type="text" name="transportTermDescription" id="poTransDesc" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Transport Term" /></div>
+                    
+                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Location <span class="text-xs text-brand-500">(Auto-filled)</span></label><input type="text" name="transportLocation" id="poTransLoc" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Transport Term" /></div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Need By Date</label><input type="text" name="needBy" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Term</label><input type="text" name="paymentTerm" class="form-input-cti w-full" /></div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Quantity</label><input type="text" inputmode="decimal" name="quantity" id="poQty" class="form-input-cti w-full format-num" /></div>
+                    
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">UoM</label>
+                      <select name="unit" id="poUnit" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select UoM --"><option value="">-- Select UoM --</option></select>
+                    </div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Unit Price</label><input type="text" inputmode="decimal" name="unitPrice" id="poPrice" class="form-input-cti w-full format-num" /></div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Subtotal</label><input type="text" name="subtotal" id="poSubtotal" class="form-input-cti w-full font-bold text-brand-500 format-num" readonly /></div>
+                    
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
+                      <select name="status" id="poStatus" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Status --"><option value="">-- Select Status --</option></select>
+                    </div>
+
+                  </div>
+                  
+                  <div class="mt-8 flex items-center justify-start gap-3 pt-5 border-t border-gray-100 dark:border-gray-800">
+                    <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Save Purchase Order</button>
+                    <button type="reset" class="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">Clear Form</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <!-- ====== PO Form Section End ====== -->
+
+            <!-- ====== Invoice Form Section ====== -->
+            <div x-show="activeTab === 'invoice'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+              <div class="p-5 sm:p-8">
+                <form id="formInvoice" onsubmit="window.saveToDatabase(event, 'cti_invoice_db')">
+                  
+                  <div class="flex flex-col gap-6">
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">
+                        Purchase Order Number * 
+                        <span class="block mt-0.5 font-normal text-gray-500 dark:text-gray-400 text-xs">(Select existing or type new)</span>
+                      </label>
+                      <select name="purchaseOrderNumber" id="invPoNumber" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Search PO or type manual..."></select>
+                    </div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Order Item</label><input type="text" name="orderItem" id="invOrderItem" class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-brand-500">Invoice Number *</label><input type="text" name="invoiceNumber" required class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Item Number</label><input type="text" name="itemNumber" class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-brand-500">Invoice Date *</label><input type="text" name="invoiceDate" id="invDate" required class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Due Date</label><input type="text" name="dueDate" id="invDueDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Schedule Payment (45) <span class="text-xs text-brand-500">(Auto-calculated)</span></label><input type="date" name="schedulePayment45" id="invSched45" class="form-input-cti w-full font-semibold text-brand-500" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Schedule Payment (60) <span class="text-xs text-brand-500">(Auto-calculated)</span></label><input type="date" name="schedulePayment60" id="invSched60" class="form-input-cti w-full font-semibold text-brand-500" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Days Past Due <span class="text-xs text-brand-500">(Auto-calculated)</span></label><input type="number" name="daysPastDue" id="invPastDue" class="form-input-cti w-full font-semibold text-brand-500" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Terms</label><input type="text" name="paymentTerms" id="invPaymentTerms" class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bill To</label><input type="text" name="billTo" id="invBillTo" class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Part No</label><input type="text" name="partNo" id="invPartNo" class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Material Number</label><input type="text" name="materialNumber" id="invMaterialNumber" class="form-input-cti w-full" /></div>
+                    
+                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Description</label><input type="text" name="description" id="invDescription" class="form-input-cti w-full" /></div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Qty <span class="text-xs text-gray-500" id="invQtyLimitTxt"></span></label><input type="text" inputmode="decimal" name="qty" id="invQty" class="form-input-cti w-full format-num" /></div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">UoM</label>
+                      <select name="unit" id="invUnit" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select UoM --"><option value="">-- Select UoM --</option></select>
+                    </div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Unit Price</label><input type="text" inputmode="decimal" name="unitPrice" id="invPrice" class="form-input-cti w-full format-num" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Subtotal</label><input type="text" name="subtotal" id="invSubtotal" class="form-input-cti w-full font-bold format-num" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Category</label><input type="text" name="taxCategory" class="form-input-cti w-full" /></div>
+                    
+                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Description</label><input type="text" name="taxDescription" class="form-input-cti w-full" /></div>
+                    
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Rate (%)</label><input type="text" inputmode="decimal" name="taxRate" id="invTaxRate" class="form-input-cti w-full format-num" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Taxable Amount</label><input type="text" name="taxableAmount" id="invTaxable" class="form-input-cti w-full format-num" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Amount</label><input type="text" name="taxAmount" id="invTaxAmt" class="form-input-cti w-full format-num" readonly /></div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
+                      <select name="status" id="invStatus" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Status --"><option value="">-- Select Status --</option></select>
+                    </div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-xl font-bold text-gray-800 dark:text-white mt-2">Total *</label><input type="text" name="total" id="invTotal" required class="form-input-cti w-full text-xl font-bold text-brand-500 h-[56px] format-num" readonly /></div>
+                  </div>
+                  
+                  <div class="mt-8 flex items-center justify-start gap-3 pt-5 border-t border-gray-100 dark:border-gray-800">
+                    <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Save Invoice</button>
+                    <button type="reset" class="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">Clear Form</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <!-- ====== Invoice Form Section End ====== -->
+
+            <!-- ====== Purchasing Data Form Section ====== -->
+            <div x-show="activeTab === 'purchasing'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+              <div class="p-5 sm:p-8">
+                <form id="formPurchasing" onsubmit="window.saveToDatabase(event, 'cti_purchasing_db')">
+                  <div class="flex flex-col gap-6">
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">
+                        PO Number Reference
+                        <span class="block mt-0.5 font-normal text-gray-500 dark:text-gray-400 text-xs">(Select PO to auto-fill Material, Part No &amp; Description)</span>
+                      </label>
+                      <select name="poNumber" id="purPoNumber" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Search PO or leave blank..."></select>
+                    </div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Order Item</label><input type="text" name="orderItem" id="purOrderItem" class="form-input-cti w-full" /></div>
+
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-brand-500">Material Number</label><input type="text" name="materialNumber" id="purMaterialNumber" class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Part Number</label><input type="text" name="partNumber" id="purPartNumber" class="form-input-cti w-full" /></div>
+                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-bold text-brand-500">Material Description *</label><input type="text" name="description" id="purDescription" required class="form-input-cti w-full" /></div>
+
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Qty</label><input type="text" inputmode="decimal" name="qty" id="purQty" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Lead Time</label><input type="text" name="leadTime" id="purLeadTime" class="form-input-cti w-full" placeholder="e.g. 14" /></div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">UoT</label>
+                      <input type="text" name="uot" id="purUot" list="uotDatalist" class="form-input-cti w-full" placeholder="Days / Weeks / Months" />
+                      <datalist id="uotDatalist">
+                        <option value="Days"></option>
+                        <option value="Weeks"></option>
+                        <option value="Months"></option>
+                        <option value="Hours"></option>
+                      </datalist>
+                    </div>
+
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Purchase Price</label><input type="text" inputmode="decimal" name="purchasePrice" id="purPurchasePrice" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[320px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Amount <span class="text-xs text-gray-400">(e.g. DP 50% or 100%)</span></label>
+                      <div class="flex items-center gap-2">
+                        <input type="text" inputmode="decimal" name="paymentAmount" id="purPaymentAmount" class="form-input-cti w-full format-num" placeholder="0" />
+                        <button type="button" onclick="window.setPurchasingPaymentPct(0.5)" class="px-2.5 h-[44px] rounded-lg border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-100 text-xs font-bold shrink-0">50%</button>
+                        <button type="button" onclick="window.setPurchasingPaymentPct(1)" class="px-2.5 h-[44px] rounded-lg border border-green-300 bg-green-50 text-green-700 hover:bg-green-100 text-xs font-bold shrink-0">100%</button>
+                      </div>
+                      <p id="purPaymentProgressHint" class="hidden mt-1 text-xs font-medium"></p>
+                    </div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manufacture</label>
+                      <input type="text" name="manufacture" id="purManufacture" list="purManufactureDatalist" class="form-input-cti w-full" placeholder="Select or type Manufacture..." />
+                      <datalist id="purManufactureDatalist"></datalist>
+                    </div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Account</label><input type="text" name="account" id="purAccount" class="form-input-cti w-full" /></div>
+                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Delivered To</label><input type="text" name="deliveredTo" id="purDeliveredTo" class="form-input-cti w-full" /></div>
+
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date Finished <span class="text-xs text-brand-500">(Alert 3 days prior)</span></label><input type="text" name="dateFinished" id="purDateFinished" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Actual Finished</label><input type="text" name="actualFinished" id="purActualFinished" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Aging Delivery (Days) <span class="text-xs text-brand-500">(Date Finished - Actual)</span></label><input type="text" name="agingDelivery" id="purAgingDelivery" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-calculated" /></div>
+
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Fee per EA</label><input type="text" inputmode="decimal" name="feePerEa" id="purFeePerEa" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Subtotal Fee <span class="text-xs font-normal text-brand-500">(Fee per EA &times; Qty)</span></label><input type="text" name="subtotalFee" id="purSubtotalFee" class="form-input-cti w-full font-bold format-num" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Packing Fee</label><input type="text" inputmode="decimal" name="packingFee" id="purPackingFee" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Delivery Fee</label><input type="text" inputmode="decimal" name="deliveryFee" id="purDeliveryFee" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Fee Date</label><input type="text" name="paymentFeeDate" id="purPaymentFeeDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-xl font-bold text-gray-800 dark:text-white mt-2">Total Fee</label><input type="text" name="totalFee" id="purTotalFee" class="form-input-cti w-full text-xl font-bold text-brand-500 h-[56px] format-num" readonly /></div>
+                  </div>
+
+                  <div class="mt-8 flex items-center justify-start gap-3 pt-5 border-t border-gray-100 dark:border-gray-800">
+                    <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Save Purchasing Data</button>
+                    <button type="reset" class="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">Clear Form</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <!-- ====== Purchasing Data Form Section End ====== -->
+
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="duplicateModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-lg w-full shadow-xl transform scale-95 transition-transform duration-300">
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Duplicate Data Found</h3>
+        <p class="text-gray-500 dark:text-gray-400 mb-6 text-sm">This document configuration already exists in the database. How would you like to proceed?</p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-end">
+          <button id="btnDupCancel" class="px-5 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">Cancel</button>
+          <button id="btnDupAddNew" class="px-5 py-2.5 text-sm font-medium rounded-lg bg-orange-500 text-white hover:bg-orange-600 transition-colors">Add as New Data</button>
+          <button id="btnDupReplace" class="px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 transition-colors">Replace Existing</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="saveModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-sm w-full shadow-xl transform scale-95 transition-transform duration-300">
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Confirm Save</h3>
+        <p class="text-gray-500 dark:text-gray-400 mb-6 text-sm">Are you sure you want to save this data?</p>
+        <div class="flex gap-3 justify-end">
+          <button id="btnSaveCancel" class="px-5 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">Cancel</button>
+          <button id="btnSaveConfirm" class="px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 transition-colors">Save Data</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="successModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-sm w-full shadow-xl transform scale-95 transition-transform duration-300 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/20 mb-4">
+            <svg class="h-6 w-6 text-green-600 dark:text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Success!</h3>
+        <p id="successModalMessage" class="text-gray-500 dark:text-gray-400 mb-6 text-sm"></p>
+        <button id="btnSuccessOk" class="w-full px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 transition-colors">OK</button>
+      </div>
+    </div>
+  </body>
+</html>

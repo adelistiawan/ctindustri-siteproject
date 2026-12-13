@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Database Records | Admin Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      /* Prevents tabs from flashing before Alpine.js loads the role */
+      [x-cloak] { display: none !important; }
+    </style>
+  </head>
+  <body
+    x-data="{ page: 'dataTables', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="darkMode = JSON.parse(localStorage.getItem('darkMode')); $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <include src="./partials/preloader.html"></include>
+    <div class="flex h-screen overflow-hidden">
+      <include src="./partials/sidebar.html"></include>
+      <div class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        <include src="./partials/overlay.html"></include>
+        <include src="./partials/header.html"></include>
+
+        <main>
+          <!-- Added userRole state and database fetch directly into the wrapper -->
+          <div class="mx-auto max-w-[1536px] w-full p-4 md:p-6" x-data="{ activeTab: 'po', userRole: 'User' }" x-init="fetch('/admin/api/get_users.php?action=current').then(r => r.json()).then(d => { if(d.success) userRole = d.role; }); setTimeout(() => window.renderTable('po'), 100)">
+            
+            <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 class="text-title-md2 font-bold text-black dark:text-white">Database Records</h2>
+            </div>
+
+            <!-- Tabs -->
+            <div class="mb-6 flex space-x-4 border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
+              <button @click="activeTab = 'po'; window.renderTable('po')" :class="activeTab === 'po' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchase Orders</button>
+              <button @click="activeTab = 'invoice'; window.renderTable('invoice')" :class="activeTab === 'invoice' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Invoices</button>
+              <button @click="activeTab = 'purchasing'; window.renderTable('purchasing')" :class="activeTab === 'purchasing' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchasing Data</button>
+              
+              <!-- Added x-show and x-cloak to dynamically hide these tabs from non-administrators -->
+              <button id="userManagementTabBtn" x-cloak x-show="userRole === 'Administrator'" @click="activeTab = 'users'; window.renderUsers()" :class="activeTab === 'users' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">User Management</button>
+              <button id="masterDataTabBtn" x-cloak x-show="userRole === 'Administrator'" @click="activeTab = 'master'; window.renderMasterDataTab()" :class="activeTab === 'master' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Master Data Records</button>
+            </div>
+
+            <!-- PO, INVOICE & PURCHASING DATA TABLE CONTAINER -->
+            <div x-show="activeTab === 'po' || activeTab === 'invoice' || activeTab === 'purchasing'" id="tableContainer" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5">
+              
+              <!-- Toolbar -->
+              <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-5">
+                <div class="relative w-full sm:w-1/3">
+                  <input type="text" id="searchInput" placeholder="Search records..." class="form-input-cti !pl-10" onkeyup="window.handleSearch()" />
+                  <svg class="absolute left-4 top-1/2 -translate-y-1/2 fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"></path></svg>
+                </div>
+
+                <div class="flex gap-2 w-full sm:w-auto">
+                  <button onclick="window.openColumnConfig()" class="flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 h-[46px] text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">
+                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M3 4h18v2H3V4zm0 7h18v2H3v-2zm0 7h18v2H3v-2z"/></svg>
+                    Columns
+                  </button>
+                  <button onclick="window.exportToExcel()" class="flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 rounded-lg px-5 h-[46px] text-sm font-medium text-white transition-colors">
+                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2.5L17.5 9H13V4.5zM12 11v2h2v2h-2v2h-2v-2H8v-2h2v-2h2z"/></svg>
+                    Export Excel
+                  </button>
+                </div>
+              </div>
+
+              <!-- Horizontal Sliding Table -->
+              <div class="table-wrapper pb-2">
+                  <table class="data-table text-left text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                    <thead class="table-header-sticky text-xs uppercase text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800" id="dynamicThead"></thead>
+                    <tbody id="dynamicTbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                  </table>
+              </div>
+            </div>
+
+            <!-- ====== USER MANAGEMENT SECTION ====== -->
+            <div x-show="activeTab === 'users'" id="userContainer" style="display: none;" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5">
+              <div class="flex justify-between items-center mb-5 border-b border-gray-100 dark:border-gray-800 pb-4">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">System Users</h3>
+                <button onclick="window.openUserModal('add')" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-5 h-[46px] text-sm font-medium text-white transition-colors">
+                  + Add New User
+                </button>
+              </div>
+              <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800">
+                    <tr>
+                      <th class="px-5 py-4">Username</th>
+                      <th class="px-5 py-4">Role</th>
+                      <th class="px-5 py-4">Validity Date</th>
+                      <th class="px-5 py-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="userTbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ====== MASTER DATA MANAGEMENT SECTION ====== -->
+            <div x-show="activeTab === 'master'" id="masterDataContainer" style="display: none;" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5">
+              <div class="flex items-center justify-between mb-5 border-b border-gray-100 dark:border-gray-800 pb-4 flex-wrap gap-4">
+                <div class="flex space-x-2">
+                  <button type="button" onclick="window.switchMasterSubTab('uom')" id="subTabUom" class="px-4 py-2 text-xs font-bold rounded-lg bg-brand-500 text-white">UoM</button>
+                  <button type="button" onclick="window.switchMasterSubTab('category')" id="subTabCat" class="px-4 py-2 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Categories</button>
+                  <button type="button" onclick="window.switchMasterSubTab('manufacture')" id="subTabMfg" class="px-4 py-2 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Manufacturers</button>
+                  <button type="button" onclick="window.switchMasterSubTab('status')" id="subTabStatus" class="px-4 py-2 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Statuses</button>
+                  <button type="button" onclick="window.switchMasterSubTab('operation')" id="subTabOp" class="px-4 py-2 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Logistics Matrix</button>
+                </div>
+                <button type="button" onclick="window.openAddMasterModal()" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-5 h-[42px] text-sm font-medium text-white transition-colors">
+                  + Add Master Record
+                </button>
+              </div>
+
+              <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap" id="masterTable">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800" id="masterThead"></thead>
+                  <tbody id="masterTbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODALS WITH FIXED LAYOUTS -->
+    <!-- ============================================== -->
+
+    <!-- Column Config & Presets Modal -->
+    <div id="colModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-2xl w-full shadow-xl transform scale-95 transition-transform duration-300 flex flex-col max-h-full overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <h3 class="text-xl font-bold text-gray-900 dark:text-white">Column Settings & Presets</h3>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto">
+          <div class="flex flex-col md:flex-row gap-4 mb-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+            <div class="w-full">
+              <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Load Preset</label>
+              <select id="presetSelect" class="form-input-cti bg-white dark:bg-gray-900" onchange="window.loadPresetData(this.value)">
+                <option value="">-- Custom (No Preset) --</option>
+              </select>
+            </div>
+            <div class="w-full flex items-end gap-3">
+              <div class="flex-1">
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Save New Preset</label>
+                <input type="text" id="newPresetName" placeholder="e.g., Material Details..." class="form-input-cti bg-white dark:bg-gray-900" />
+              </div>
+              <!-- Changed to Anchor tag to prevent modal auto-close bug -->
+              <a href="#" onclick="event.preventDefault(); window.saveNewPreset()" class="flex items-center justify-center px-5 h-[46px] text-sm rounded-lg bg-green-500 hover:bg-green-600 text-white font-bold transition-colors shadow-sm">Save</a>
+            </div>
+          </div>
+          <div class="flex gap-4 mb-3 px-1">
+            <!-- Changed to Anchor tags to prevent modal auto-close bug -->
+            <a href="#" onclick="event.preventDefault(); window.selectAllCols(true)" class="text-sm font-bold text-brand-500 hover:text-brand-600 transition-colors">Select All</a>
+            <a href="#" onclick="event.preventDefault(); window.selectAllCols(false)" class="text-sm font-bold text-gray-500 hover:text-gray-700 dark:text-gray-400 transition-colors">Deselect All</a>
+          </div>
+          <div id="colCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 border border-gray-200 dark:border-gray-800 rounded-lg p-4"></div>
+        </div>
+        <div class="p-6 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/50">
+          <button onclick="window.closeModal('colModal')" class="px-6 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 transition-colors">Cancel</button>
+          <button onclick="window.applyColumnConfig()" class="px-6 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm transition-colors">Apply Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generic Data Edit Modal -->
+    <div id="editDataModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-4xl w-full shadow-xl transform scale-95 transition-transform duration-300 flex flex-col max-h-full overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <h3 class="text-xl font-bold text-gray-900 dark:text-white">Edit Record</h3>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto">
+          <form id="editDataForm" class="grid grid-cols-1 md:grid-cols-2 gap-5" onsubmit="window.saveEditedData(event)"></form>
+        </div>
+        <div class="p-6 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('editDataModal')" class="px-6 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 transition-colors">Cancel</button>
+          <button type="submit" form="editDataForm" class="px-6 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm transition-colors">Save Changes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Edit/Add Modal -->
+    <div id="userModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <h3 id="userModalTitle" class="text-xl font-bold text-gray-900 dark:text-white">User Config</h3>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto">
+          <form id="userForm" onsubmit="window.saveUser(event)" class="flex flex-col gap-5">
+            <input type="hidden" id="uOriginalName" />
+            <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Username</label><input type="text" id="uName" required class="form-input-cti bg-transparent" /></div>
+            <div>
+              <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Role</label>
+              <select id="uRole" class="form-input-cti bg-transparent">
+                <option value="User">User</option>
+                <option value="Administrator">Administrator</option>
+              </select>
+            </div>
+            <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Validity Date</label><input type="date" id="uDate" class="form-input-cti bg-transparent" /></div>
+            <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Password <span class="text-xs text-gray-400 font-normal">(Leave blank to keep current)</span></label><input type="password" id="uPass" class="form-input-cti bg-transparent" /></div>
+          </form>
+        </div>
+        <div class="p-6 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('userModal')" class="px-6 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
+          <button type="submit" form="userForm" class="px-6 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm transition-colors">Save User</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Master Data Add/Edit Modal -->
+    <div id="addMasterModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <h3 id="addMasterModalTitle" class="text-xl font-bold text-gray-900 dark:text-white">Add Record</h3>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto">
+          <form id="addMasterForm" class="flex flex-col gap-5"></form>
+        </div>
+        <div class="p-6 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('addMasterModal')" class="px-6 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
+          <button type="button" onclick="window.submitMasterForm()" class="px-6 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm transition-colors">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div id="deleteModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-8 max-w-sm w-full shadow-xl transform scale-95 transition-transform duration-300 text-center">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/20 mb-5">
+            <svg class="h-8 w-8 text-red-600 dark:text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">Delete Record?</h3>
+        <p class="text-gray-500 dark:text-gray-400 mb-8 text-base">This action cannot be undone.</p>
+        <div class="flex gap-3 justify-center">
+          <button onclick="window.closeModal('deleteModal')" class="px-6 py-3 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
+          <button id="btnConfirmDelete" class="px-6 py-3 text-sm font-medium rounded-lg bg-red-500 text-white hover:bg-red-600 shadow-sm transition-colors">Yes, Delete</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Delivery Order | Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+  </head>
+  <body
+    x-data="{ page: 'deliveryOrder', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="darkMode = JSON.parse(localStorage.getItem('darkMode')); $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <include src="./partials/preloader.html"></include>
+    <div class="app-shell flex h-screen overflow-hidden">
+      <include src="./partials/sidebar.html"></include>
+      <div class="app-content relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        <include src="./partials/overlay.html" />
+        <include src="./partials/header.html" />
+
+        <main class="print:p-0">
+          <div class="mx-auto w-full max-w-[--breakpoint-2xl] p-4 md:p-6 print:p-0">
+            
+            <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between no-print">
+              <h2 class="text-title-md2 font-bold text-black dark:text-white">Delivery Order Document</h2>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="no-print mb-6 bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex flex-col gap-3">
+              <div class="flex flex-col xl:flex-row gap-4 items-end">
+                <div class="flex flex-col md:flex-row gap-4 w-full xl:w-2/3">
+                  <div class="w-full md:w-1/3">
+                    <label class="block text-[10px] font-bold text-brand-500 mb-1 tracking-wide uppercase">1. Auto-Fill Database</label>
+                    <select id="doPoSelect" placeholder="Search PO..."></select>
+                  </div>
+                  <div class="w-full md:w-1/3">
+                    <label class="block text-[10px] font-bold text-blue-500 mb-1 tracking-wide uppercase">2. Load Saved DO</label>
+                    <select id="doSavedSelect" placeholder="Load Saved..."></select>
+                  </div>
+                  <div class="w-full md:w-1/3">
+                    <label class="block text-[10px] font-bold text-purple-500 mb-1 tracking-wide uppercase">3. Canvas Size</label>
+                    <select id="canvasSizeSelect" onchange="window.updateCanvasSize(this.value)">
+                      <optgroup label="Portrait">
+                        <option value="a4-p" selected>A4 - Portrait (210 x 297mm)</option>
+                        <option value="a5-p">A5 - Portrait (148 x 210mm)</option>
+                        <option value="a3-p">A3 - Portrait (297 x 420mm)</option>
+                        <option value="a6-p">A6 - Portrait (105 x 148mm)</option>
+                        <option value="b4-p">B4 - Portrait (257 x 364mm)</option>
+                        <option value="b5-p">B5 - Portrait (182 x 257mm)</option>
+                        <option value="f4-p">F4 / Folio - Portrait (210 x 330mm)</option>
+                        <option value="letter-p">Letter - Portrait (215.9 x 279.4mm)</option>
+                        <option value="legal-p">Legal - Portrait (215.9 x 355.6mm)</option>
+                        <option value="tabloid-p">Tabloid - Portrait (279.4 x 431.8mm)</option>
+                        <option value="executive-p">Executive - Portrait (184.2 x 266.7mm)</option>
+                      </optgroup>
+                      <optgroup label="Landscape">
+                        <option value="a4-l">A4 - Landscape (297 x 210mm)</option>
+                        <option value="a5-l">A5 - Landscape (210 x 148mm)</option>
+                        <option value="a3-l">A3 - Landscape (420 x 297mm)</option>
+                        <option value="a6-l">A6 - Landscape (148 x 105mm)</option>
+                        <option value="b4-l">B4 - Landscape (364 x 257mm)</option>
+                        <option value="b5-l">B5 - Landscape (257 x 182mm)</option>
+                        <option value="f4-l">F4 / Folio - Landscape (330 x 210mm)</option>
+                        <option value="letter-l">Letter - Landscape (279.4 x 215.9mm)</option>
+                        <option value="legal-l">Legal - Landscape (355.6 x 215.9mm)</option>
+                        <option value="tabloid-l">Tabloid - Landscape (431.8 x 279.4mm)</option>
+                        <option value="executive-l">Executive - Landscape (266.7 x 184.2mm)</option>
+                      </optgroup>
+                      <optgroup label="Custom">
+                        <option value="custom">Custom Size (mm)...</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 w-full xl:w-1/3 justify-end mt-2 xl:mt-0">
+                  <button type="button" onclick="window.saveDeliveryOrder()" class="px-3 h-[36px] rounded border border-transparent bg-blue-500 text-white font-bold hover:bg-blue-600 shadow-sm text-[11px] transition-colors">Save DO</button>
+                  <button type="button" onclick="window.exportExcelDO()" class="px-3 h-[36px] rounded border border-transparent bg-green-500 text-white font-bold hover:bg-green-600 shadow-sm flex items-center gap-1.5 text-[11px] transition-colors">
+                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2.5L17.5 9H13V4.5zM12 11v2h2v2h-2v2h-2v-2H8v-2h2v-2h2z"/></svg> Export Excel
+                  </button>
+                  <button type="button" onclick="window.print()" class="px-3 h-[36px] rounded border border-transparent bg-brand-500 text-white font-bold hover:bg-brand-600 shadow-sm flex items-center gap-1.5 text-[11px] transition-colors">
+                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5V3h14v5zm0 2c1.1 0 2 .9 2 2v6h-4v4H7v-4H3v-6c0-1.1.9-2 2-2h14zm-2 2H7v2h10v-2zm-4 4v2H9v-2h6z"/></svg> Print PDF
+                  </button>
+                  <button type="button" onclick="window.resetDoForm()" class="px-3 h-[36px] rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 font-bold text-[11px] transition-colors">Clear</button>
+                </div>
+              </div>
+
+              <!-- Custom Canvas Size Inputs -->
+              <div id="customCanvasSizeBox" class="hidden pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-3 text-[11px]">
+                <span class="font-bold text-purple-600 dark:text-purple-400 uppercase">Custom Paper Dimensions:</span>
+                <label class="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 font-medium">
+                  Width (mm):
+                  <input type="number" id="customCanvasWidth" value="210" min="50" max="1000" step="0.1" class="w-20 h-[30px] px-2 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-center font-bold" oninput="window.applyCustomCanvasSize()" />
+                </label>
+                <span class="text-gray-400 font-bold">×</span>
+                <label class="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 font-medium">
+                  Height (mm):
+                  <input type="number" id="customCanvasHeight" value="297" min="50" max="1000" step="0.1" class="w-20 h-[30px] px-2 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-center font-bold" oninput="window.applyCustomCanvasSize()" />
+                </label>
+              </div>
+
+              <!-- Multi-Item PO Checklist (Single PO) -->
+              <div id="doPoChecklistBox" class="hidden pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span id="doPoChecklistTitle" class="font-bold text-brand-500 uppercase">Select Items from PO:</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.toggleAllPoChecklist('do', true)" class="px-2 py-1 rounded bg-brand-50 text-brand-600 hover:bg-brand-100 font-bold text-[10px] uppercase">Select All</button>
+                    <button type="button" onclick="window.toggleAllPoChecklist('do', false)" class="px-2 py-1 rounded bg-gray-100 text-gray-600 hover:bg-gray-200 font-bold text-[10px] uppercase">Unselect All</button>
+                  </div>
+                </div>
+                <div id="doPoChecklistItems" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <!-- Document Container -->
+            <form id="doForm">
+              <div class="page-container excel-doc mx-auto shadow-lg w-full max-w-[210mm] min-h-[297mm] p-[10mm] border border-gray-200 bg-white transition-all duration-300">
+                
+                <!-- Centered Stacked Header -->
+                <div class="cti-doc-header">
+                  <div class="cti-logo-center">
+                    <img id="cti-header-logo-do" src="./images/logo/logo.png" alt="CTI Logo" class="cti-logo-img">
+                  </div>
+                  <div class="cti-company-center">
+                    <p class="cti-company-title">PT. CAHAYA TEKNIK INDUSTRI</p>
+                    <p>Jln. Raden Patah GG Pramuka No. 27 Purworejo, Kota Pasuruan, Jawa Timur, Indonesia</p>
+                    <p>e-mail : contact@ctindustri.com ; marketing@ctindustri.com</p>
+                    <p>cicik.marketing@ctindustri.com ; manager@ctindustri.com</p>
+                    <p class="cti-company-web">www.ctindustri.com</p>
+                    <p>Telp Direktur : 62 812-2222-9829, contact cervice : 62 852 2339 1998,</p>
+                    <p>Manager marketing: 081 3947 22257</p>
+                  </div>
+                </div>
+
+                <!-- Top Blue PO Reference Bar -->
+                <div class="do-blue-bar bg-cti-blue">
+                  <div class="do-bar-col-a"></div>
+                  <div class="do-bar-col-po">
+                    <span class="shrink-0">DELIVERY ORDER PO No</span>
+                    <input type="text" id="doPoNum" autocomplete="off" class="excel-input excel-input-white font-bold ml-1.5 flex-1" placeholder="...">
+                  </div>
+                  <div class="do-bar-col-item-lbl">item</div>
+                  <div class="do-bar-col-item-val">
+                    <input type="text" id="doPoItem1" autocomplete="off" class="excel-input excel-input-white font-bold text-center" placeholder="...">
+                  </div>
+                  <div class="do-bar-col-qty">
+                    <input type="text" id="doPoQty1" autocomplete="off" class="excel-input excel-input-white font-bold text-center" placeholder="...">
+                  </div>
+                  <div class="do-bar-col-uom">
+                    <input type="text" id="doPoUom1" autocomplete="off" class="excel-input excel-input-white font-bold text-center" placeholder="...">
+                  </div>
+                  <div class="do-bar-col-right-pad"></div>
+                </div>
+
+                <!-- Ship To / Area / Truck & Second PO Reference Box -->
+                <div class="do-info-grid">
+                  <div class="do-info-col-ship">
+                    <textarea id="doShipTo" class="excel-input w-full h-full font-normal uppercase leading-snug text-center" placeholder="SHIP TO : ..."></textarea>
+                  </div>
+                  <div class="do-info-col-mid">
+                    <div class="do-info-row">
+                      <span class="do-info-label">AREA</span>
+                      <span class="mr-1">:</span>
+                      <input type="text" id="doArea" class="excel-input font-normal uppercase" placeholder="WAREHOUSE MINE">
+                    </div>
+                    <div class="do-info-row">
+                      <span class="do-info-label">DATE</span>
+                      <span class="mr-1">:</span>
+                      <input type="text" id="doDate" class="excel-input font-normal uppercase" placeholder="">
+                    </div>
+                  </div>
+                  <div class="do-info-col-right">
+                    <div class="do-truck-row bg-cti-yellow">
+                      <span class="whitespace-nowrap shrink-0">TRUCK NUMBER :</span>
+                      <input type="text" id="doTruck" class="excel-input flex-1 min-w-[20px] px-1 uppercase" placeholder="...">
+                      <span class="do-item-label">Item</span>
+                    </div>
+                    <div class="do-po2-row bg-cti-blue">
+                      <span class="do-po2-lbl">PO</span>
+                      <input type="text" id="doPoNum2" autocomplete="off" class="excel-input excel-input-white font-bold text-center uppercase flex-1 min-w-[50px] px-1" placeholder="...">
+                      <input type="text" id="doPoItem2" autocomplete="off" class="excel-input excel-input-white font-bold do-po2-item uppercase" placeholder="...">
+                    </div>
+                    <div class="do-right-WriteSpace"></div>
+                  </div>
+                </div>
+
+                <!-- Items Table -->
+                <table class="do-items-table">
+                  <colgroup>
+                    <col class="do-col-w-no" />
+                    <col class="do-col-w-mat" />
+                    <col class="do-col-w-desc" />
+                    <col class="do-col-w-qty1" />
+                    <col class="do-col-w-qty2" />
+                    <col class="do-col-w-pn" />
+                    <col class="do-col-w-remark" />
+                  </colgroup>
+                  <thead class="do-table-head">
+                    <tr>
+                      <th class="do-col-no">NO<br>ITEM</th>
+                      <th class="do-col-mat">Material No</th>
+                      <th class="do-col-desc">DESCRIPTION PARTS</th>
+                      <th colspan="2" class="do-col-qty-head">QTY</th>
+                      <th class="do-col-pn">PN</th>
+                      <th class="do-col-remark">REMARK</th>
+                    </tr>
+                  </thead>
+                  <tbody id="doItemsBody"></tbody>
+                </table>
+                <button type="button" onclick="window.addDoItemRow()" class="no-print mt-1 mb-2 text-[10px] font-bold text-brand-500 hover:text-brand-600 transition-colors uppercase">+ Add Item Row</button>
+
+                <!-- Footer -->
+                <div class="do-footer">
+                  <div class="do-footer-left">
+                    <div class="cti-signature-box">
+                      <img id="cti-signature-img-do" src="./images/logistics/delivery-order.png" alt="Delivery Signature" class="cti-signature-img">
+                    </div>
+                  </div>
+                  <div class="do-footer-right">
+                    <p class="do-rcvd-line">Received in good condition the articles specified above</p>
+                    <p class="do-rcvd-by">Received by</p>
+                    <p class="do-rcvd-sign">Name in Print &amp; Signature</p>
+                  </div>
+                </div>
+
+              </div>
+            </form>
+
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+  </body>
+</html>

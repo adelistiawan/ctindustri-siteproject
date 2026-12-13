@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Packing List | Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+  </head>
+  <body
+    x-data="{ page: 'packingList', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="darkMode = JSON.parse(localStorage.getItem('darkMode')); $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <include src="./partials/preloader.html"></include>
+    <div class="app-shell flex h-screen overflow-hidden">
+      <include src="./partials/sidebar.html"></include>
+      <div class="app-content relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        <include src="./partials/overlay.html" />
+        <include src="./partials/header.html" />
+
+        <main class="print:p-0">
+          <div class="mx-auto w-full max-w-[--breakpoint-2xl] p-4 md:p-6 print:p-0">
+            
+            <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between no-print">
+              <h2 class="text-title-md2 font-bold text-black dark:text-white">Packing List Document</h2>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="no-print mb-6 bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex flex-col gap-3">
+              <div class="flex flex-col xl:flex-row gap-4 items-end">
+                <div class="flex flex-col md:flex-row gap-4 w-full xl:w-2/3">
+                  <div class="w-full md:w-1/3">
+                    <label class="block text-[10px] font-bold text-brand-500 mb-1 tracking-wide uppercase">1. Auto-Fill Database</label>
+                    <select id="plPoSelect" placeholder="Search PO..."></select>
+                  </div>
+                  <div class="w-full md:w-1/3">
+                    <label class="block text-[10px] font-bold text-blue-500 mb-1 tracking-wide uppercase">2. Load Saved PL</label>
+                    <select id="plSavedSelect" placeholder="Load Saved..."></select>
+                  </div>
+                  <div class="w-full md:w-1/3">
+                    <label class="block text-[10px] font-bold text-purple-500 mb-1 tracking-wide uppercase">3. Canvas Size</label>
+                    <select id="canvasSizeSelect" onchange="window.updateCanvasSize(this.value)">
+                      <optgroup label="Portrait">
+                        <option value="a4-p" selected>A4 - Portrait (210 x 297mm)</option>
+                        <option value="a5-p">A5 - Portrait (148 x 210mm)</option>
+                        <option value="a3-p">A3 - Portrait (297 x 420mm)</option>
+                        <option value="a6-p">A6 - Portrait (105 x 148mm)</option>
+                        <option value="b4-p">B4 - Portrait (257 x 364mm)</option>
+                        <option value="b5-p">B5 - Portrait (182 x 257mm)</option>
+                        <option value="f4-p">F4 / Folio - Portrait (210 x 330mm)</option>
+                        <option value="letter-p">Letter - Portrait (215.9 x 279.4mm)</option>
+                        <option value="legal-p">Legal - Portrait (215.9 x 355.6mm)</option>
+                        <option value="tabloid-p">Tabloid - Portrait (279.4 x 431.8mm)</option>
+                        <option value="executive-p">Executive - Portrait (184.2 x 266.7mm)</option>
+                      </optgroup>
+                      <optgroup label="Landscape">
+                        <option value="a4-l">A4 - Landscape (297 x 210mm)</option>
+                        <option value="a5-l">A5 - Landscape (210 x 148mm)</option>
+                        <option value="a3-l">A3 - Landscape (420 x 297mm)</option>
+                        <option value="a6-l">A6 - Landscape (148 x 105mm)</option>
+                        <option value="b4-l">B4 - Landscape (364 x 257mm)</option>
+                        <option value="b5-l">B5 - Landscape (257 x 182mm)</option>
+                        <option value="f4-l">F4 / Folio - Landscape (330 x 210mm)</option>
+                        <option value="letter-l">Letter - Landscape (279.4 x 215.9mm)</option>
+                        <option value="legal-l">Legal - Landscape (355.6 x 215.9mm)</option>
+                        <option value="tabloid-l">Tabloid - Landscape (431.8 x 279.4mm)</option>
+                        <option value="executive-l">Executive - Landscape (266.7 x 184.2mm)</option>
+                      </optgroup>
+                      <optgroup label="Custom">
+                        <option value="custom">Custom Size (mm)...</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 w-full xl:w-1/3 justify-end mt-2 xl:mt-0">
+                  <button type="button" onclick="window.savePackingList()" class="px-3 h-[36px] rounded border border-transparent bg-blue-500 text-white font-bold hover:bg-blue-600 shadow-sm text-[11px] transition-colors">Save PL</button>
+                  <button type="button" onclick="window.exportExcelPL()" class="px-3 h-[36px] rounded border border-transparent bg-green-500 text-white font-bold hover:bg-green-600 shadow-sm flex items-center gap-1.5 text-[11px] transition-colors">
+                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2.5L17.5 9H13V4.5zM12 11v2h2v2h-2v2h-2v-2H8v-2h2v-2h2z"/></svg> Export Excel
+                  </button>
+                  <button type="button" onclick="window.print()" class="px-3 h-[36px] rounded border border-transparent bg-brand-500 text-white font-bold hover:bg-brand-600 shadow-sm flex items-center gap-1.5 text-[11px] transition-colors">
+                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5V3h14v5zm0 2c1.1 0 2 .9 2 2v6h-4v4H7v-4H3v-6c0-1.1.9-2 2-2h14zm-2 2H7v2h10v-2zm-4 4v2H9v-2h6z"/></svg> Print PDF
+                  </button>
+                  <button type="button" onclick="window.resetPlForm()" class="px-3 h-[36px] rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 font-bold text-[11px] transition-colors">Clear</button>
+                </div>
+              </div>
+
+              <!-- Custom Canvas Size Inputs -->
+              <div id="customCanvasSizeBox" class="hidden pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-3 text-[11px]">
+                <span class="font-bold text-purple-600 dark:text-purple-400 uppercase">Custom Paper Dimensions:</span>
+                <label class="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 font-medium">
+                  Width (mm):
+                  <input type="number" id="customCanvasWidth" value="210" min="50" max="1000" step="0.1" class="w-20 h-[30px] px-2 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-center font-bold" oninput="window.applyCustomCanvasSize()" />
+                </label>
+                <span class="text-gray-400 font-bold">×</span>
+                <label class="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 font-medium">
+                  Height (mm):
+                  <input type="number" id="customCanvasHeight" value="297" min="50" max="1000" step="0.1" class="w-20 h-[30px] px-2 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-center font-bold" oninput="window.applyCustomCanvasSize()" />
+                </label>
+              </div>
+
+              <!-- Multi-Item PO Checklist (Single PO) -->
+              <div id="plPoChecklistBox" class="hidden pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span id="plPoChecklistTitle" class="font-bold text-brand-500 uppercase">Select Items from PO:</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.toggleAllPoChecklist('pl', true)" class="px-2 py-1 rounded bg-brand-50 text-brand-600 hover:bg-brand-100 font-bold text-[10px] uppercase">Select All</button>
+                    <button type="button" onclick="window.toggleAllPoChecklist('pl', false)" class="px-2 py-1 rounded bg-gray-100 text-gray-600 hover:bg-gray-200 font-bold text-[10px] uppercase">Unselect All</button>
+                  </div>
+                </div>
+                <div id="plPoChecklistItems" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <!-- Document Container -->
+            <form id="plForm">
+              <div class="page-container excel-doc mx-auto shadow-lg w-full max-w-[210mm] min-h-[297mm] p-[10mm] border border-gray-200 bg-white transition-all duration-300">
+                
+                <!-- Print-Safe Header -->
+                <div class="flex justify-between items-start mb-4 border-b-[3px] border-[#244082] print-border-b-blue pb-3">
+                  <div class="w-[30%] flex flex-col items-center justify-center pt-2">
+                    <div class="w-[80px] h-[80px] mb-2 flex items-center justify-center">
+                      <img id="cti-header-logo-pl" src="./images/logo/logo.png" alt="CTI Logo" class="w-full h-full object-contain">
+                    </div>
+                  </div>
+                  <div class="w-[70%] text-left text-cti-brown text-[11px] leading-tight pt-1">
+                    <p class="font-extrabold text-black text-[15px] mb-1 tracking-wide uppercase">PT. CAHAYA TEKNIK INDUSTRI</p>
+                    <p>Jln. Raden Patah GG Pramuka No. 27 Purworejo, Kota Pasuruan, Jawa Timur, Indonesia</p>
+                    <p>e-mail : contact@ctindustri.com ; marketing@ctindustri.com</p>
+                    <p>cicik.marketing@ctindustri.com ; manager@ctindustri.com</p>
+                    <p class="text-blue-600 underline print:text-blue-700">www.ctindustri.com</p>
+                    <p>Telp Direktur : 62 812-2222-9829, cont cer 62 852 2339 1998, Manager marketing: 081 3947 22257</p>
+                  </div>
+                </div>
+
+                <div class="flex justify-center items-center mt-4 mb-2">
+                  <span class="text-[#244082] font-extrabold text-[14px] uppercase mr-2 shrink-0">PACKING SLIP No :</span>
+                  <input type="text" id="plSlipNum" autocomplete="off" class="excel-input text-[#244082] font-extrabold text-[14px] !w-auto max-w-[240px]" placeholder="[Input Number]">
+                </div>
+
+                <div class="bg-[#ffff00] text-[#244082] flex items-center px-4 py-1.5 mb-4 h-[35px] print:bg-[#ffff00] print:text-[#244082] !print:bg-[#ffff00]" style="background-color: #ffff00 !important;">
+                  <div class="w-[50%] flex items-center font-bold text-[13px]">PO. <input type="text" id="plPoNum" autocomplete="off" class="excel-input text-[#244082] font-bold ml-2 w-full" placeholder="..."></div>
+                  <div class="w-[50%] flex items-center justify-center font-bold text-[13px] border-l border-cti-yellow border-opacity-0 pl-4">
+                    ITEM <input type="text" id="plPoItem" autocomplete="off" class="excel-input text-[#244082] font-bold ml-4 w-20 text-center" placeholder="...">
+                  </div>
+                </div>
+
+                <div class="flex flex-col w-full mb-6 text-[#244082] font-semibold text-[11px] leading-snug">
+                  <input type="text" id="plCityDate" class="excel-input text-[#244082] mb-3 w-1/2" placeholder="Pasuruan, [Date]">
+                  <textarea id="plShipTo" class="excel-input w-full h-[150px] text-[#244082] text-left uppercase" placeholder="SHIP TO : ..."></textarea>
+                </div>
+
+                <div class="mb-4">
+                  <table class="pl-items-table w-full table-fixed border-collapse border border-black text-[11px] mb-[2px] print-border-black">
+                    <colgroup>
+                      <col class="w-[6%]" />
+                      <col class="w-[33%]" />
+                      <col class="w-[15%]" />
+                      <col class="w-[15%]" />
+                      <col class="w-[10%]" />
+                      <col class="w-[6%]" />
+                      <col class="w-[15%]" />
+                    </colgroup>
+                    <thead class="bg-[#244082] text-white font-normal print:bg-[#244082] print:text-white !print:bg-[#244082]" style="background-color: #244082 !important; color: white !important;">
+                      <tr>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[6%] text-center">NO</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[33%] text-center">ITEM NAME</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[15%] text-center leading-tight">MATERIAL NUMBER</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[15%] text-center leading-tight">PART NUMBER</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[10%] text-center">QTY</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[6%] text-center">UOM</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[15%] text-center leading-tight">DELIVERIED DATE</th>
+                      </tr>
+                    </thead>
+                    <tbody id="plItemsBody"></tbody>
+                  </table>
+                  <button type="button" onclick="window.addPlItemRow()" class="no-print text-[10px] font-bold text-brand-500 hover:text-brand-600 transition-colors uppercase">+ Add Item</button>
+                </div>
+
+                <div class="mb-6">
+                  <table class="pl-packing-table w-full table-fixed border-collapse border border-black text-[11px] mb-[2px] print-border-black">
+                    <colgroup>
+                      <col class="w-[6%]" />
+                      <col class="w-[30%]" />
+                      <col class="w-[18%]" />
+                      <col class="w-[18%]" />
+                      <col class="w-[12%]" />
+                      <col class="w-[16%]" />
+                    </colgroup>
+                    <thead class="bg-[#244082] text-white font-normal print:bg-[#244082] print:text-white !print:bg-[#244082]" style="background-color: #244082 !important; color: white !important;">
+                      <tr>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[6%] text-center align-middle">ITEM</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[30%] text-center align-middle">PACKING DETAIL</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[18%] text-center align-middle">WEIGHT/BOX (KG)</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[18%] text-center align-middle">TOTAL BOX</th>
+                        <th class="border border-white print-border-black p-1 font-semibold w-[12%] text-center leading-tight align-middle">TOTAL<br>WEIGHT<br>(KG)</th>
+                        <th class="border border-white print-border-black p-2 font-semibold w-[16%] text-center align-middle">ISI (BOX)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="plPackingBody"></tbody>
+                  </table>
+                  <button type="button" onclick="window.addPlPackingRow()" class="no-print text-[10px] font-bold text-brand-500 hover:text-brand-600 transition-colors uppercase">+ Add Packing Box</button>
+                </div>
+
+                <!-- Moved Image Upload Area Below Tables -->
+                <div class="mb-6 w-full min-h-[140px] border-2 border-dashed border-gray-300 print:border-none bg-gray-50 print:bg-transparent rounded flex flex-col relative group overflow-hidden">
+                    <div class="no-print w-full flex justify-center p-3 z-20">
+                        <input type="file" id="plMultiImgUpload" accept="image/*" multiple class="hidden" onchange="window.loadProductImage(event)">
+                        <button type="button" onclick="document.getElementById('plMultiImgUpload').click()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded text-xs font-bold transition flex items-center gap-1 shadow-sm opacity-80 group-hover:opacity-100">+ Add Documentation Pictures</button>
+                    </div>
+                    <div id="plImgPlaceholderText" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 pointer-events-none no-print">
+                        <span class="text-[11px] font-bold mt-8">Images will appear here</span>
+                    </div>
+                    <div id="plImagesGallery" class="w-full flex-1 flex flex-wrap items-center justify-center gap-3 p-2 z-10"></div>
+                </div>
+
+                <!-- Footer -->
+                <div class="flex justify-end mt-4 text-[11px] print:mt-5 leading-tight">
+                  <div class="w-[48%] text-center flex flex-col items-center">
+                    <p class="font-normal text-black mb-1">Sales Manager</p>
+                    <p class="font-normal text-black">CICIK S. UTAMI</p>
+                    <div class="cti-signature-box justify-center mt-1">
+                      <img id="cti-signature-img-pl" src="./images/logistics/packing-list.png" alt="Manager Signature" class="cti-signature-img">
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </form>
+
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+  </body>
+</html>
