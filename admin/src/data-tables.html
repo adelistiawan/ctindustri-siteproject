@@ -25,42 +25,71 @@
 
         <main>
           <!-- Added userRole state and database fetch directly into the wrapper -->
-          <div class="mx-auto max-w-[1536px] w-full p-4 md:p-6" x-data="{ activeTab: 'po', userRole: 'User' }" x-init="fetch('/admin/api/get_users.php?action=current').then(r => r.json()).then(d => { if(d.success) userRole = d.role; }); setTimeout(() => window.renderTable('po'), 100)">
+          <div class="mx-auto max-w-[1536px] w-full p-4 md:p-6" x-data="{ activeTab: (['po','invoice','purchasing','investor','expenses','inflow','credit'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'po'), userRole: 'User' }" x-init="fetch('/admin/api/get_users.php?action=current').then(r => r.json()).then(d => { if(d.success) userRole = d.role; }); setTimeout(() => { if (activeTab === 'credit') window.renderCreditTab(); else window.renderTable(activeTab); }, 100)">
             
             <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 class="text-title-md2 font-bold text-black dark:text-white">Database Records</h2>
             </div>
 
             <!-- Tabs -->
-            <div class="mb-6 flex space-x-4 border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
-              <button @click="activeTab = 'po'; window.renderTable('po')" :class="activeTab === 'po' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchase Orders</button>
-              <button @click="activeTab = 'invoice'; window.renderTable('invoice')" :class="activeTab === 'invoice' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Invoices</button>
-              <button @click="activeTab = 'purchasing'; window.renderTable('purchasing')" :class="activeTab === 'purchasing' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchasing Data</button>
+            <div class="mb-6 dash-tabs-bar border-b border-gray-200 dark:border-gray-800">
+              <button @click="activeTab = 'po'; window.renderTable('po')" :class="activeTab === 'po' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchase Orders</button>
+              <button @click="activeTab = 'invoice'; window.renderTable('invoice')" :class="activeTab === 'invoice' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Invoices</button>
+              <button @click="activeTab = 'purchasing'; window.renderTable('purchasing')" :class="activeTab === 'purchasing' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchasing Data</button>
+              <button @click="activeTab = 'investor'; window.renderTable('investor')" :class="activeTab === 'investor' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Investor</button>
+              <button @click="activeTab = 'expenses'; window.renderTable('expenses')" :class="activeTab === 'expenses' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Outflow Cash</button>
+              <button @click="activeTab = 'inflow'; window.renderTable('inflow')" :class="activeTab === 'inflow' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Inflow Cash</button>
+              <button @click="activeTab = 'credit'; window.renderCreditTab()" :class="activeTab === 'credit' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Credit Status</button>
               
               <!-- Added x-show and x-cloak to dynamically hide these tabs from non-administrators -->
-              <button id="userManagementTabBtn" x-cloak x-show="userRole === 'Administrator'" @click="activeTab = 'users'; window.renderUsers()" :class="activeTab === 'users' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">User Management</button>
-              <button id="masterDataTabBtn" x-cloak x-show="userRole === 'Administrator'" @click="activeTab = 'master'; window.renderMasterDataTab()" :class="activeTab === 'master' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Master Data Records</button>
+              <button id="userManagementTabBtn" x-cloak x-show="userRole === 'Administrator'" @click="activeTab = 'users'; window.renderUsers()" :class="activeTab === 'users' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">User Management</button>
+              <button id="masterDataTabBtn" x-cloak x-show="userRole === 'Administrator'" @click="activeTab = 'master'; window.renderMasterDataTab()" :class="activeTab === 'master' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Master Data Records</button>
             </div>
 
-            <!-- PO, INVOICE & PURCHASING DATA TABLE CONTAINER -->
-            <div x-show="activeTab === 'po' || activeTab === 'invoice' || activeTab === 'purchasing'" id="tableContainer" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5">
+            <!-- PO, INVOICE, PURCHASING, INVESTOR, OUTFLOW & INFLOW CASH TABLE CONTAINER -->
+            <div x-show="activeTab === 'po' || activeTab === 'invoice' || activeTab === 'purchasing' || activeTab === 'investor' || activeTab === 'expenses' || activeTab === 'inflow'" id="tableContainer" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5">
+
+              <div id="invoiceForecastBanner" class="hidden mb-4 rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 dark:border-brand-500/30 dark:bg-brand-500/10 flex flex-wrap items-center justify-between gap-2">
+                <div id="invoiceForecastBannerText" class="text-xs font-semibold text-brand-700 dark:text-brand-300"></div>
+                <button type="button" onclick="window.clearInvoiceForecastFilter()" class="rounded-lg border border-brand-300 bg-white px-3 py-1 text-xs font-bold text-brand-600 hover:bg-brand-50 dark:border-brand-500/40 dark:bg-gray-900 dark:text-brand-400">Clear Filter</button>
+              </div>
               
               <!-- Toolbar -->
-              <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-5">
-                <div class="relative w-full sm:w-1/3">
-                  <input type="text" id="searchInput" placeholder="Search records..." class="form-input-cti !pl-10" onkeyup="window.handleSearch()" />
-                  <svg class="absolute left-4 top-1/2 -translate-y-1/2 fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"></path></svg>
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <div class="relative w-full md:max-w-xs">
+                  <input type="text" id="searchInput" placeholder="Search records..." class="form-input-cti !h-[38px] !pl-9 text-xs" onkeyup="window.handleSearch()" />
+                  <svg class="absolute left-3 top-1/2 -translate-y-1/2 fill-gray-400" width="15" height="15" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"></path></svg>
                 </div>
 
-                <div class="flex gap-2 w-full sm:w-auto">
-                  <button onclick="window.openColumnConfig()" class="flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 h-[46px] text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">
-                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M3 4h18v2H3V4zm0 7h18v2H3v-2zm0 7h18v2H3v-2z"/></svg>
-                    Columns
+                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-start md:justify-end">
+                  <button type="button" onclick="window.openColumnConfig()" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 h-[38px] text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M3 4h18v2H3V4zm0 7h18v2H3v-2zm0 7h18v2H3v-2z"/></svg>
+                    <span>Columns</span>
                   </button>
-                  <button onclick="window.exportToExcel()" class="flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 rounded-lg px-5 h-[46px] text-sm font-medium text-white transition-colors">
-                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2.5L17.5 9H13V4.5zM12 11v2h2v2h-2v2h-2v-2H8v-2h2v-2h2z"/></svg>
-                    Export Excel
+                  <button type="button" id="btnImportDataMaster" onclick="window.triggerExcelImport()" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 h-[38px] text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+                    <span>Import File</span>
                   </button>
+                  <button type="button" onclick="window.exportToExcel()" class="inline-flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 rounded-lg px-3.5 h-[38px] text-xs font-semibold text-white shadow-sm transition-colors">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2.5L17.5 9H13V4.5zM12 11v2h2v2h-2v2h-2v-2H8v-2h2v-2h2z"/></svg>
+                    <span>Export Excel</span>
+                  </button>
+
+                  <!-- Compact Data Actions Menu (Reset ID / Delete All / Reset All & ID) -->
+                  <div class="relative" x-data="{ openTools: false }" @click.outside="openTools = false">
+                    <button type="button" @click="openTools = !openTools" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 h-[38px] text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors">
+                      <span>Data Tools</span>
+                      <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div x-show="openTools" x-cloak x-transition class="absolute right-0 mt-1.5 w-52 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-900 z-30">
+                      <button type="button" x-show="activeTab === 'expenses' || activeTab === 'inflow'" @click="openTools = false; window.resetSequenceIds()" class="w-full px-3.5 py-2 text-left text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10 flex items-center gap-2">
+                        <span x-text="activeTab === 'inflow' ? 'Reset ID Inflow (Re-sequence)' : 'Reset ID Outflow (Re-sequence)'">Reset ID</span>
+                      </button>
+                      <button type="button" @click="openTools = false; window.openDeleteAllModal()" class="w-full px-3.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10 flex items-center gap-2">
+                        <span x-text="(activeTab === 'expenses' || activeTab === 'inflow') ? 'Reset All Data &amp; ID' : 'Delete All Data'">Delete All Data</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -73,11 +102,184 @@
               </div>
             </div>
 
+            <!-- ====== COMPANY CREDIT STATUS SECTION ====== -->
+            <div x-show="activeTab === 'credit'" id="creditContainer" style="display: none;" class="space-y-6">
+              <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden shadow-sm">
+                <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Company Credit Status</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">View and manually update Total Limit, Used Balance, and Current Available Balance for SCF, Plafond, and Rekening Koran.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="window.openCreditUpdateModal('SCF')" class="inline-flex items-center justify-center gap-1.5 bg-brand-500 hover:bg-brand-600 rounded-lg px-3.5 h-[38px] text-xs font-semibold text-white shadow-sm transition-colors">
+                      + Update Credit Balance
+                    </button>
+                    <div class="relative" x-data="{ openCredTools: false }" @click.outside="openCredTools = false">
+                      <button type="button" @click="openCredTools = !openCredTools" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 h-[38px] text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors">
+                        <span>Data Tools</span>
+                        <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </button>
+                      <div x-show="openCredTools" x-cloak x-transition class="absolute right-0 mt-1.5 w-48 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-900 z-30">
+                        <button type="button" @click="openCredTools = false; window.openDeleteAllModal('credit')" class="w-full px-3.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10">
+                          Reset Credit Data
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5 bg-gray-50/70 dark:bg-gray-800/30 border-b border-gray-100 dark:border-gray-800">
+                  <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4">
+                    <span class="text-xs font-semibold uppercase text-gray-500 block mb-1">Total Credit Limit (All)</span>
+                    <div id="dt-credit-total-limit" class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">Rp 0</div>
+                  </div>
+                  <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4">
+                    <span class="text-xs font-semibold uppercase text-orange-600 dark:text-orange-400 block mb-1">Total Used Credit</span>
+                    <div id="dt-credit-total-used" class="text-xl sm:text-2xl font-bold text-orange-600 dark:text-orange-400 truncate">Rp 0</div>
+                  </div>
+                  <div class="rounded-xl border border-brand-200 bg-brand-50/40 dark:border-brand-500/30 dark:bg-brand-500/10 p-4">
+                    <span class="text-xs font-semibold uppercase text-brand-600 dark:text-brand-400 block mb-1">Current Available Balance</span>
+                    <div id="dt-credit-total-available" class="text-xl sm:text-2xl font-bold text-brand-600 dark:text-brand-400 truncate">Rp 0</div>
+                  </div>
+                </div>
+
+                <div id="dtCreditCategoryCards" class="grid grid-cols-1 md:grid-cols-3 gap-4 p-5"></div>
+              </div>
+
+              <!-- Ending Balance & Forecasting Overview (Clean Breakdown + Adjustments) -->
+              <div id="dtEndingBalanceReconciliationSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden shadow-sm">
+                <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Ending Balance &amp; Forecasting</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Cash balance from your records, expected incoming payments, and manual corrections.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Forecast Window:</span>
+                    <select id="dt-filter-forecast-days" class="form-select-cti-sm">
+                      <option value="all" selected>All Days (All Unpaid)</option>
+                      <option value="7">Next 7 Days + Overdue</option>
+                      <option value="31">Next 31 Days + Overdue</option>
+                      <option value="90">Next 90 Days + Overdue</option>
+                      <option value="365">Next 365 Days + Overdue</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Real vs Forecasting Compact Summary Cards -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 p-4 sm:p-5 bg-gray-50/70 dark:bg-gray-800/30 border-b border-gray-100 dark:border-gray-800">
+                  <!-- Real Ending Balance Card -->
+                  <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 flex flex-col justify-between gap-3 shadow-sm">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Real Ending Balance</span>
+                          <span class="inline-flex items-center rounded-full bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400 px-2 py-0.5 text-[10px] font-bold">Actual Cash</span>
+                        </div>
+                        <div id="dt-real-eb-net" class="text-2xl font-bold text-gray-900 dark:text-white mt-1 truncate">Rp 0</div>
+                        <p id="dt-real-eb-sub" class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 truncate">Paid invoices minus Total Expenses (Single Source of Truth)</p>
+                      </div>
+                      <button type="button" onclick="window.openEbAdjustModal('real_ending_balance')" class="rounded-lg bg-brand-500 hover:bg-brand-600 text-white px-3 py-1.5 text-xs font-semibold transition-colors shrink-0">
+                        Adjust
+                      </button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2.5 border-t border-gray-100 dark:border-gray-800 text-xs">
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span><span class="text-gray-500">Cash In (+):</span> <strong id="dt-real-eb-in" class="text-green-600 dark:text-green-400">Rp 0</strong></span>
+                        <span><span class="text-gray-500">Cash Out (-):</span> <strong id="dt-real-eb-out" class="text-red-600 dark:text-red-400">Rp 0</strong></span>
+                      </div>
+                      <button type="button" onclick="window.openEbAdjustModal('real_ending_balance')" class="inline-flex items-center gap-1 rounded-md bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300 transition-colors">
+                        <span>Adj:</span>
+                        <span id="dt-real-eb-adj">Rp 0</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Forecasting Ending Balance Card -->
+                  <div class="rounded-xl border border-brand-200 bg-white dark:border-brand-500/30 dark:bg-gray-900 p-4 flex flex-col justify-between gap-3 shadow-sm">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Forecasting Ending Balance</span>
+                          <span id="dt-fc-window-badge" class="inline-flex items-center rounded-full bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300 px-2 py-0.5 text-[10px] font-bold">All Days</span>
+                        </div>
+                        <div id="dt-fc-eb-net" class="text-2xl font-bold text-brand-600 dark:text-brand-400 mt-1 truncate">Rp 0</div>
+                        <p id="dt-fc-eb-sub" class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 truncate">Real balance plus expected unpaid invoices</p>
+                      </div>
+                      <button type="button" onclick="window.openEbAdjustModal('forecast_ending_balance')" class="rounded-lg bg-brand-500 hover:bg-brand-600 text-white px-3 py-1.5 text-xs font-semibold transition-colors shrink-0">
+                        Adjust
+                      </button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2.5 border-t border-gray-100 dark:border-gray-800 text-xs">
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span><span class="text-gray-500">Total In (+):</span> <strong id="dt-fc-eb-in" class="text-green-600 dark:text-green-400">Rp 0</strong> <span id="dt-fc-eb-in-sub" class="text-[11px] text-gray-400">(Unpaid: Rp 0)</span></span>
+                        <span><span class="text-gray-500">Cash Out (-):</span> <strong id="dt-fc-eb-out" class="text-red-600 dark:text-red-400">Rp 0</strong></span>
+                      </div>
+                      <button type="button" onclick="window.openEbAdjustModal('forecast_ending_balance')" class="inline-flex items-center gap-1 rounded-md bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300 transition-colors">
+                        <span>Adj:</span>
+                        <span id="dt-fc-eb-adj">Rp 0</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Clean 5-Column Balance Breakdown Table (Fits Without Horizontal Scroll) -->
+                <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-gray-900/40">
+                  <span class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">Balance Breakdown</span>
+                  <span class="text-xs text-gray-500 dark:text-gray-400">Recorded Amount + Manual Adjustment = Final Amount</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                    <thead class="bg-gray-50 dark:bg-gray-800/50 text-[11px] uppercase text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800">
+                      <tr>
+                        <th class="px-4 py-3">Item</th>
+                        <th class="px-4 py-3 text-right whitespace-nowrap">Recorded</th>
+                        <th class="px-4 py-3 text-right whitespace-nowrap">Adjustment</th>
+                        <th class="px-4 py-3 text-right whitespace-nowrap">Final Amount</th>
+                        <th class="px-4 py-3 text-right whitespace-nowrap">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dtEbLedgerTbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                  </table>
+                </div>
+
+                <div class="px-5 py-3.5 border-t border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <p id="dt-fc-eb-footer-info" class="text-xs font-medium text-gray-600 dark:text-gray-300">Showing all unpaid &amp; overdue invoices.</p>
+                  <button type="button" id="dtBtnViewForecastInvoices" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition-colors shrink-0">
+                    View Matching Unpaid &amp; Overdue Invoices &rarr;
+                  </button>
+                </div>
+              </div>
+
+              <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden shadow-sm">
+                <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2">
+                  <h3 class="text-base font-bold text-gray-800 dark:text-white/90">Credit Balance Transaction History</h3>
+                  <span class="text-xs text-gray-500 dark:text-gray-400">Latest manual adjustments &amp; auto deductions/restorations</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                    <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800">
+                      <tr>
+                        <th class="px-4 py-3">Date / Time</th>
+                        <th class="px-4 py-3">Category</th>
+                        <th class="px-4 py-3">Action</th>
+                        <th class="px-4 py-3 text-right">Amount</th>
+                        <th class="px-4 py-3 text-right">Used Change</th>
+                        <th class="px-4 py-3">PO / Source</th>
+                        <th class="px-4 py-3">Notes</th>
+                        <th class="px-4 py-3">Updated By</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dtCreditLogsTbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
             <!-- ====== USER MANAGEMENT SECTION ====== -->
-            <div x-show="activeTab === 'users'" id="userContainer" style="display: none;" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5">
-              <div class="flex justify-between items-center mb-5 border-b border-gray-100 dark:border-gray-800 pb-4">
-                <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">System Users</h3>
-                <button onclick="window.openUserModal('add')" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-5 h-[46px] text-sm font-medium text-white transition-colors">
+            <div x-show="activeTab === 'users'" id="userContainer" style="display: none;" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-4 sm:p-5">
+              <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b border-gray-100 dark:border-gray-800 pb-4">
+                <h3 class="text-base sm:text-lg font-bold text-gray-800 dark:text-white/90">System Users</h3>
+                <button onclick="window.openUserModal('add')" class="inline-flex items-center justify-center gap-1.5 bg-brand-500 hover:bg-brand-600 rounded-lg px-3.5 h-[38px] text-xs font-semibold text-white shadow-sm transition-colors">
                   + Add New User
                 </button>
               </div>
@@ -98,24 +300,86 @@
 
             <!-- ====== MASTER DATA MANAGEMENT SECTION ====== -->
             <div x-show="activeTab === 'master'" id="masterDataContainer" style="display: none;" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5">
-              <div class="flex items-center justify-between mb-5 border-b border-gray-100 dark:border-gray-800 pb-4 flex-wrap gap-4">
-                <div class="flex space-x-2">
-                  <button type="button" onclick="window.switchMasterSubTab('uom')" id="subTabUom" class="px-4 py-2 text-xs font-bold rounded-lg bg-brand-500 text-white">UoM</button>
-                  <button type="button" onclick="window.switchMasterSubTab('category')" id="subTabCat" class="px-4 py-2 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Categories</button>
-                  <button type="button" onclick="window.switchMasterSubTab('manufacture')" id="subTabMfg" class="px-4 py-2 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Manufacturers</button>
-                  <button type="button" onclick="window.switchMasterSubTab('status')" id="subTabStatus" class="px-4 py-2 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Statuses</button>
-                  <button type="button" onclick="window.switchMasterSubTab('operation')" id="subTabOp" class="px-4 py-2 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Logistics Matrix</button>
+              <div class="flex items-center justify-between mb-4 border-b border-gray-100 dark:border-gray-800 pb-4 flex-wrap gap-3">
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="window.switchMasterSubTab('uom')" id="subTabUom" class="px-3 h-[34px] text-xs font-semibold rounded-lg bg-brand-500 text-white">UoM</button>
+                  <button type="button" onclick="window.switchMasterSubTab('category')" id="subTabCat" class="px-3 h-[34px] text-xs font-semibold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Categories</button>
+                  <button type="button" onclick="window.switchMasterSubTab('manufacture')" id="subTabMfg" class="px-3 h-[34px] text-xs font-semibold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Manufacturers</button>
+                  <button type="button" onclick="window.switchMasterSubTab('status')" id="subTabStatus" class="px-3 h-[34px] text-xs font-semibold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Statuses</button>
+                  <button type="button" onclick="window.switchMasterSubTab('operation')" id="subTabOp" class="px-3 h-[34px] text-xs font-semibold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">Logistics Matrix</button>
+                  <button type="button" onclick="window.switchMasterSubTab('onedrive')" id="subTabOneDrive" class="px-3 h-[34px] text-xs font-semibold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">OneDrive Sync</button>
                 </div>
-                <button type="button" onclick="window.openAddMasterModal()" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-5 h-[42px] text-sm font-medium text-white transition-colors">
-                  + Add Master Record
-                </button>
+                <div id="masterCrudActions" class="flex flex-wrap items-center gap-2 shrink-0">
+                  <button type="button" onclick="window.openAddMasterModal()" class="inline-flex items-center justify-center gap-1.5 bg-brand-500 hover:bg-brand-600 rounded-lg px-3.5 h-[38px] text-xs font-semibold text-white shadow-sm transition-colors">
+                    + Add Master Record
+                  </button>
+                  <div class="relative" x-data="{ openMasterTools: false }" @click.outside="openMasterTools = false">
+                    <button type="button" @click="openMasterTools = !openMasterTools" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 h-[38px] text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors">
+                      <span>Data Tools</span>
+                      <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div x-show="openMasterTools" x-cloak x-transition class="absolute right-0 mt-1.5 w-56 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-900 z-30">
+                      <button type="button" @click="openMasterTools = false; window.openDeleteAllModal('master_current')" class="w-full px-3.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10">
+                        Delete All (Current Sub-Tab)
+                      </button>
+                      <button type="button" @click="openMasterTools = false; window.openDeleteAllModal('master_all')" class="w-full px-3.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10">
+                        Delete All Master Data
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+              <div id="masterTableWrapper" class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
                 <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap" id="masterTable">
                   <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800" id="masterThead"></thead>
                   <tbody id="masterTbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
                 </table>
+              </div>
+
+              <!-- OneDrive Company Account Sync Config -->
+              <div id="oneDriveConfigPanel" class="hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/40 p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-gray-700 pb-3">
+                  <div>
+                    <h4 class="text-sm font-bold text-gray-900 dark:text-white">Microsoft OneDrive Company Sync (All Transaction Receipts)</h4>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Connect your Microsoft company account once. Uploaded receipts are automatically renamed (e.g. <code>2026-12-16_INFLOW_INF-001_receipt.pdf</code>) and uploaded into your OneDrive folder.</p>
+                  </div>
+                  <span id="odStatusBadge" class="inline-flex rounded-full px-3 py-1 text-xs font-bold bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200">Checking...</span>
+                </div>
+
+                <div id="odNoticeBanner" class="hidden rounded-lg px-4 py-2.5 text-xs font-semibold"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Azure Tenant ID <span class="font-normal text-gray-400">(or <code>common</code> / Directory ID)</span></label>
+                    <input type="text" id="odTenantId" class="form-input-cti bg-white dark:bg-gray-900 w-full !h-[40px] text-xs" placeholder="common" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Application (Client) ID *</label>
+                    <input type="text" id="odClientId" class="form-input-cti bg-white dark:bg-gray-900 w-full !h-[40px] text-xs" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Client Secret *</label>
+                    <input type="password" id="odClientSecret" class="form-input-cti bg-white dark:bg-gray-900 w-full !h-[40px] text-xs" placeholder="Leave blank to keep existing saved secret" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Target OneDrive Folder</label>
+                    <input type="text" id="odFolderPath" class="form-input-cti bg-white dark:bg-gray-900 w-full !h-[40px] text-xs" placeholder="CTI Transaction Receipts" />
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Azure Redirect URI (Register this exact URL in Entra App Registration &rarr; Web)</label>
+                    <input type="text" id="odRedirectUri" readonly class="form-input-cti w-full !h-[38px] text-xs font-mono text-gray-600 dark:text-gray-300" />
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <div id="odConnectedAccountInfo" class="text-xs text-gray-600 dark:text-gray-300">Not connected to any Microsoft account yet.</div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="window.saveOneDriveConfig()" class="px-4 h-[38px] rounded-lg border border-gray-300 bg-white hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200">Save App Settings</button>
+                    <a id="odConnectBtn" href="/admin/api/onedrive_auth.php?action=connect" class="inline-flex items-center px-4 h-[38px] rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors">Connect My Microsoft Account</a>
+                    <button type="button" id="odDisconnectBtn" onclick="window.disconnectOneDrive()" class="hidden px-4 h-[38px] rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">Disconnect</button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -139,7 +403,7 @@
             <div class="w-full">
               <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Load Preset</label>
               <select id="presetSelect" class="form-input-cti bg-white dark:bg-gray-900" onchange="window.loadPresetData(this.value)">
-                <option value="">-- Custom (No Preset) --</option>
+                <option value="">Custom (No Preset)</option>
               </select>
             </div>
             <div class="w-full flex items-end gap-3">
@@ -182,14 +446,16 @@
     </div>
 
     <!-- User Edit/Add Modal -->
-    <div id="userModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
-      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
-        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
+    <div id="userModal" data-manual-close="true" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 flex items-center justify-between gap-3">
           <h3 id="userModalTitle" class="text-xl font-bold text-gray-900 dark:text-white">User Config</h3>
+          <button type="button" onclick="window.closeModal('userModal')" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold leading-none px-1">&times;</button>
         </div>
-        <div class="p-6 flex-1 overflow-y-auto">
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto">
           <form id="userForm" onsubmit="window.saveUser(event)" class="flex flex-col gap-5">
             <input type="hidden" id="uOriginalName" />
+            <input type="hidden" id="uModalMode" value="add" />
             <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Username</label><input type="text" id="uName" required class="form-input-cti bg-transparent" /></div>
             <div>
               <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Role</label>
@@ -199,7 +465,23 @@
               </select>
             </div>
             <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Validity Date</label><input type="date" id="uDate" class="form-input-cti bg-transparent" /></div>
-            <div><label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Password <span class="text-xs text-gray-400 font-normal">(Leave blank to keep current)</span></label><input type="password" id="uPass" class="form-input-cti bg-transparent" /></div>
+            <div>
+              <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">Password <span id="uPassHint" class="text-xs text-gray-400 font-normal">(Leave blank to keep current)</span></label>
+              <div class="flex items-center gap-2">
+                <input type="password" id="uPass" class="form-input-cti bg-transparent flex-1" />
+                <button type="button" onclick="window.toggleUserModalPass()" id="uTogglePassBtn" class="px-3 py-2 text-xs font-semibold rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 whitespace-nowrap">Show</button>
+                <button type="button" onclick="window.generateTempUserPassword()" class="px-3 py-2 text-xs font-semibold rounded-lg border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-500/20 whitespace-nowrap">Generate</button>
+              </div>
+            </div>
+            <div class="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-3.5">
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input type="checkbox" id="uRequirePassChange" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" />
+                <span class="text-xs leading-relaxed text-gray-700 dark:text-gray-300">
+                  <strong class="block text-sm font-semibold text-gray-900 dark:text-white">Require user to change password on next login</strong>
+                  When enabled, this user will be prompted to set a new personal password immediately after signing in.
+                </span>
+              </label>
+            </div>
           </form>
         </div>
         <div class="p-6 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/50">
@@ -211,11 +493,11 @@
 
     <!-- Master Data Add/Edit Modal -->
     <div id="addMasterModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
-      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+      <div id="addMasterModalCard" class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
         <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
           <h3 id="addMasterModalTitle" class="text-xl font-bold text-gray-900 dark:text-white">Add Record</h3>
         </div>
-        <div class="p-6 flex-1 overflow-y-auto">
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto">
           <form id="addMasterForm" class="flex flex-col gap-5"></form>
         </div>
         <div class="p-6 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/50">
@@ -236,6 +518,212 @@
         <div class="flex gap-3 justify-center">
           <button onclick="window.closeModal('deleteModal')" class="px-6 py-3 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
           <button id="btnConfirmDelete" class="px-6 py-3 text-sm font-medium rounded-lg bg-red-500 text-white hover:bg-red-600 shadow-sm transition-colors">Yes, Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Import Result & Friendly Diagnostics Modal -->
+    <div id="importResultModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-lg w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 flex items-center gap-3">
+          <div id="importResultIcon" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600"></div>
+          <div>
+            <h3 id="importResultTitle" class="text-lg font-bold text-gray-900 dark:text-white">Import Result</h3>
+            <p id="importResultSubtitle" class="text-xs text-gray-500 dark:text-gray-400"></p>
+          </div>
+        </div>
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto space-y-4 text-sm text-gray-700 dark:text-gray-300">
+          <p id="importResultMessage" class="leading-relaxed font-medium"></p>
+          <div id="importResultDetailsBox" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-700/40 dark:bg-amber-900/20">
+            <p id="importResultDetailsHeading" class="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300 mb-2">Why this happened</p>
+            <ul id="importResultDetailsList" class="list-disc pl-5 space-y-1 text-xs text-amber-900 dark:text-amber-200"></ul>
+          </div>
+          <p id="importResultTip" class="hidden text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/60 p-3 rounded-lg border border-gray-200 dark:border-gray-700"></p>
+        </div>
+        <div class="p-5 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('importResultModal')" class="px-6 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm transition-colors">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invoice Paid Credit Prompt Modal -->
+    <div id="invoicePaidCreditModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800">
+          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Update Company Credit?</h3>
+          <p id="invPaidCreditDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-1">This invoice is being marked as Paid. Do you want to update your Company Credit balance too?</p>
+        </div>
+        <div class="p-6 space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Credit Category</label>
+            <select id="invPaidCreditCategory" class="form-input-cti w-full bg-white dark:bg-gray-900">
+              <option value="SCF">SCF</option>
+              <option value="Plafond">Plafond</option>
+              <option value="Rekening Koran">Rekening Koran</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Action on Credit Balance</label>
+            <select id="invPaidCreditDirection" class="form-input-cti w-full bg-white dark:bg-gray-900">
+              <option value="release" selected>Restore Credit (+ Available Balance)</option>
+              <option value="deduct">Deduct Credit (- Available Balance)</option>
+            </select>
+          </div>
+        </div>
+        <div class="p-5 border-t border-gray-100 dark:border-gray-800 flex flex-wrap justify-end gap-2 bg-gray-50 dark:bg-gray-800/50">
+          <button id="btnInvCreditCancel" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Cancel</button>
+          <button id="btnInvCreditSkip" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg border border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100">Status Only (No Credit)</button>
+          <button id="btnInvCreditApply" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-500 text-white hover:bg-brand-600">Yes, Update Both</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manual Credit Update Modal -->
+    <div id="creditUpdateModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <h3 class="text-xl font-bold text-gray-900 dark:text-white">Update Credit Balance</h3>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Manually adjust Total Limit or Used / Current Available balance for a credit category.</p>
+        </div>
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto">
+          <form id="creditUpdateForm" class="flex flex-col gap-4" onsubmit="window.submitCreditUpdate(event)">
+            <div>
+              <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Credit Category</label>
+              <select id="creditModalCategory" class="form-input-cti w-full bg-white dark:bg-gray-900" onchange="window.onCreditCategoryChange(this.value)">
+                <option value="SCF">SCF</option>
+                <option value="Plafond">Plafond</option>
+                <option value="Rekening Koran">Rekening Koran</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Total Limit Balance</label>
+              <input type="text" inputmode="decimal" id="creditModalLimit" class="form-input-cti w-full format-num" required />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-orange-600 dark:text-orange-400 mb-1">Used Balance</label>
+              <input type="text" inputmode="decimal" id="creditModalUsed" class="form-input-cti w-full format-num" required />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-brand-500 mb-1">Current Available Balance</label>
+              <input type="text" inputmode="decimal" id="creditModalAvailable" class="form-input-cti w-full font-bold text-brand-600 format-num" required />
+              <span class="text-[11px] text-gray-500">Editing Used updates Available, and editing Available updates Used automatically.</span>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
+              <input type="text" id="creditModalNotes" class="form-input-cti w-full" placeholder="Optional update reason..." />
+            </div>
+          </form>
+        </div>
+        <div class="p-5 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('creditUpdateModal')" class="px-5 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">Cancel</button>
+          <button type="submit" form="creditUpdateForm" class="px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm">Save Credit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ending Balance Category Adjustment Modal -->
+    <div id="ebAdjustModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <h3 id="ebAdjustModalTitle" class="text-xl font-bold text-gray-900 dark:text-white">Adjust Amount</h3>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Add a correction (+/-) or type the exact final amount you want to use.</p>
+        </div>
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto">
+          <form id="ebAdjustForm" class="flex flex-col gap-4" onsubmit="window.submitEbAdjustment(event)">
+            <input type="hidden" id="ebAdjustKey" value="" />
+            <div>
+              <label id="ebAdjustRawLabel" class="block text-xs font-bold uppercase text-gray-500 mb-1">Recorded Total (From Records)</label>
+              <input type="text" id="ebAdjustRaw" class="form-input-cti w-full font-semibold text-gray-600 dark:text-gray-300" readonly />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-orange-600 dark:text-orange-400 mb-1">Manual Adjustment (+/-)</label>
+              <input type="text" id="ebAdjustOffset" class="form-input-cti w-full font-semibold" placeholder="e.g. -10.000.000 or 5.000.000" required />
+              <span class="text-[11px] text-gray-500">Use minus (-) to subtract, or enter a positive number to add.</span>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-brand-500 mb-1">Final Total (=)</label>
+              <input type="text" id="ebAdjustEffective" class="form-input-cti w-full font-bold text-brand-600" placeholder="0" required />
+              <span class="text-[11px] text-gray-500">Typing the Final Total updates the Adjustment amount above automatically.</span>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Reason / Notes</label>
+              <input type="text" id="ebAdjustNotes" class="form-input-cti w-full" placeholder="e.g. Opening cash balance or missing expense entry" />
+            </div>
+          </form>
+        </div>
+        <div class="p-5 border-t border-gray-100 dark:border-gray-800 shrink-0 flex flex-wrap justify-between items-center gap-2 bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.resetEbAdjustZero()" class="px-3.5 py-2 text-xs font-bold rounded-lg border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100">Reset to 0</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="window.closeModal('ebAdjustModal')" class="px-5 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">Cancel</button>
+            <button type="submit" form="ebAdjustForm" class="px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm">Save Adjustment</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transfer Receipts Modal (Investor / Purchasing Data / Outflow Cash) -->
+    <div id="proofModal" data-manual-close="true" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-xl w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Transfer Receipts</h3>
+            <p id="proofModalSubtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5"></p>
+          </div>
+          <button type="button" onclick="window.closeModal('proofModal')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+        </div>
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto space-y-5">
+          <form id="proofUploadForm" class="rounded-xl border border-gray-200 dark:border-gray-700 p-4 bg-gray-50/60 dark:bg-gray-800/40 space-y-3" onsubmit="window.submitProofUpload(event)">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">Add Transfer Receipt File(s) (PDF, PNG, JPG, WEBP)</label>
+              <input type="file" id="proofModalFileInput" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" required class="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-500 file:text-white hover:file:bg-brand-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Receipt Note (e.g. DP 50%, Completion 50%, Settlement)</label>
+              <input type="text" id="proofModalNotesInput" class="form-input-cti w-full !h-[38px]" placeholder="Optional description..." />
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" id="btnUploadProofModal" class="px-4 py-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition-colors">Upload Receipt(s)</button>
+            </div>
+          </form>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-2">Attached Receipts (View, Edit Note / Replace File, or Delete)</h4>
+            <div id="proofModalList" class="space-y-2.5 text-xs text-gray-600 dark:text-gray-300">
+              <p class="text-gray-400">Loading attachments...</p>
+            </div>
+          </div>
+        </div>
+        <div class="p-4 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('proofModal')" class="px-5 py-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete All / Reset Data Typed Confirmation Modal -->
+    <div id="deleteAllConfirmModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full shadow-xl transform scale-95 transition-transform duration-300 overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3 bg-red-50/60 dark:bg-red-500/10">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-500/20">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <div>
+            <h3 id="deleteAllModalTitle" class="text-lg font-bold text-red-700 dark:text-red-400">Delete All Data?</h3>
+            <p id="deleteAllModalSubtitle" class="text-xs text-red-600/80 dark:text-red-300/80">This action cannot be undone.</p>
+          </div>
+        </div>
+        <div class="p-6 space-y-4">
+          <p id="deleteAllModalBody" class="text-xs leading-relaxed text-gray-600 dark:text-gray-300"></p>
+          <div class="rounded-lg border border-red-200 bg-red-50/70 p-3 dark:border-red-500/30 dark:bg-red-500/10 text-xs">
+            Please type <strong class="select-all text-red-700 dark:text-red-300 font-mono">i'm sure want to reset this data</strong> below to confirm:
+          </div>
+          <div>
+            <input type="text" id="deleteAllPhraseInput" autocomplete="off" class="form-input-cti w-full font-mono text-xs" placeholder="i'm sure want to reset this data" />
+            <p id="deleteAllErrorMsg" class="hidden mt-1.5 text-xs font-semibold text-red-600"></p>
+          </div>
+        </div>
+        <div class="p-5 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-2 bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('deleteAllConfirmModal')" class="px-4 py-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Cancel</button>
+          <button type="button" id="btnConfirmDeleteAll" onclick="window.confirmDeleteAllTab()" class="px-4 py-2 text-xs font-bold rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors" disabled>Confirm Delete All</button>
         </div>
       </div>
     </div>

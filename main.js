@@ -49,10 +49,78 @@ document.addEventListener('DOMContentLoaded', () => {
     const loginForm = document.getElementById('loginForm');
     const loginError = document.getElementById('loginError');
     const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+    const usernameInput = document.getElementById('usernameInput');
     const passwordInput = document.getElementById('passwordInput');
+    const rememberMeInput = document.getElementById('rememberMe');
 
-    const SESSION_TIMEOUT = 6 * 60 * 60 * 1000;
     let isSessionActive = false;
+    let pendingPasswordChange = false;
+    let pendingRememberState = false;
+    let pendingUsername = '';
+
+    function encodeCredSecret(plain) {
+      try {
+        const bytes = new TextEncoder().encode(String(plain || ''));
+        let bin = '';
+        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        return 'v1:' + btoa(bin);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function decodeCredSecret(stored) {
+      try {
+        const s = String(stored || '');
+        if (!s.startsWith('v1:')) return '';
+        const bin = atob(s.slice(3));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function saveRememberedCredentials(user, pass) {
+      localStorage.setItem('ctiRememberMe', '1');
+      localStorage.setItem('ctiRememberedUser', user);
+      const enc = encodeCredSecret(pass);
+      if (enc) localStorage.setItem('ctiRememberedCred', enc);
+      if (window.PasswordCredential && navigator.credentials && typeof navigator.credentials.store === 'function') {
+        try {
+          const cred = new window.PasswordCredential({ id: user, password: pass, name: user });
+          navigator.credentials.store(cred).catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    function clearRememberedCredentials() {
+      localStorage.removeItem('ctiRememberMe');
+      localStorage.removeItem('ctiRememberedUser');
+      localStorage.removeItem('ctiRememberedCred');
+    }
+
+    function applyRememberedPrefs() {
+      const remembered = localStorage.getItem('ctiRememberMe') === '1';
+      const savedUser = localStorage.getItem('ctiRememberedUser') || '';
+      const savedPass = remembered ? decodeCredSecret(localStorage.getItem('ctiRememberedCred') || '') : '';
+      if (rememberMeInput) rememberMeInput.checked = remembered;
+      if (remembered && savedUser && usernameInput) {
+        usernameInput.value = savedUser;
+      }
+      if (remembered && savedPass && passwordInput) {
+        passwordInput.value = savedPass;
+      }
+    }
+
+    if (rememberMeInput) {
+      rememberMeInput.addEventListener('change', () => {
+        if (!rememberMeInput.checked) {
+          clearRememberedCredentials();
+        }
+      });
+    }
 
     function clearLocalSession() {
       localStorage.removeItem('loginTimestamp');
@@ -68,14 +136,78 @@ document.addEventListener('DOMContentLoaded', () => {
       if (menuLoginBtn) menuLoginBtn.textContent = 'DASHBOARD';
     }
 
-    function checkSession() {
-      const loginTime = localStorage.getItem('loginTimestamp');
-      const username = localStorage.getItem('adminUsername');
+    const fcpModal = document.getElementById('forceChangePassModal');
+    const fcpContent = document.getElementById('forceChangePassContent');
+    const fcpForm = document.getElementById('forceChangePassForm');
+    const fcpUsernameLabel = document.getElementById('fcpUsernameLabel');
+    const fcpError = document.getElementById('fcpError');
+    const fcpSubmitBtn = document.getElementById('fcpSubmitBtn');
 
-      if (loginTime && username && (Date.now() - parseInt(loginTime, 10) > SESSION_TIMEOUT)) {
-        clearLocalSession();
+    function openForceChangePassModal(username) {
+      pendingPasswordChange = true;
+      if (loginModal && loginModalContent) {
+        loginModal.classList.add('opacity-0', 'pointer-events-none');
+        loginModalContent.classList.remove('scale-100');
+        loginModalContent.classList.add('scale-95');
       }
+      if (fcpUsernameLabel) fcpUsernameLabel.textContent = username || '';
+      if (fcpError) fcpError.classList.add('hidden');
+      if (fcpForm) fcpForm.reset();
+      if (fcpModal && fcpContent) {
+        fcpModal.classList.remove('opacity-0', 'pointer-events-none');
+        fcpContent.classList.remove('scale-95');
+        fcpContent.classList.add('scale-100');
+        document.body.style.overflow = 'hidden';
+      }
+    }
 
+    if (fcpForm) {
+      fcpForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newPass = document.getElementById('fcpNewPass')?.value || '';
+        const confirmPass = document.getElementById('fcpConfirmPass')?.value || '';
+        if (fcpError) fcpError.classList.add('hidden');
+        if (newPass.length < 4) {
+          if (fcpError) { fcpError.textContent = 'Password must be at least 4 characters.'; fcpError.classList.remove('hidden'); }
+          return;
+        }
+        if (newPass !== confirmPass) {
+          if (fcpError) { fcpError.textContent = 'Passwords do not match.'; fcpError.classList.remove('hidden'); }
+          return;
+        }
+        if (fcpSubmitBtn) fcpSubmitBtn.disabled = true;
+        fetch('/admin/api/change_password.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newPassword: newPass, confirmPassword: confirmPass })
+        })
+        .then(r => r.json())
+        .then(res => {
+          if (fcpSubmitBtn) fcpSubmitBtn.disabled = false;
+          if (res && res.success) {
+            if (pendingRememberState && (pendingUsername || res.username)) {
+              saveRememberedCredentials(pendingUsername || res.username, newPass);
+            }
+            window.location.href = 'admin/build/dashboard.html';
+          } else {
+            if (fcpError) {
+              fcpError.textContent = (res && res.message) || 'Failed to update password.';
+              fcpError.classList.remove('hidden');
+            }
+          }
+        })
+        .catch(() => {
+          if (fcpSubmitBtn) fcpSubmitBtn.disabled = false;
+          if (fcpError) {
+            fcpError.textContent = 'Connection error. Please try again.';
+            fcpError.classList.remove('hidden');
+          }
+        });
+      });
+    }
+
+    function checkSession() {
       fetch('/admin/api/get_users.php?action=current', {
         credentials: 'same-origin',
         cache: 'no-store'
@@ -84,10 +216,14 @@ document.addEventListener('DOMContentLoaded', () => {
       .then(data => {
         if (data && data.success && data.username) {
           localStorage.setItem('adminUsername', data.username);
-          if (!localStorage.getItem('loginTimestamp')) {
-            localStorage.setItem('loginTimestamp', Date.now().toString());
+          localStorage.setItem('loginTimestamp', Date.now().toString());
+          if (data.mustChangePassword) {
+            pendingUsername = data.username;
+            pendingRememberState = localStorage.getItem('ctiRememberMe') === '1';
+            setActiveSessionUI(data.username);
+          } else {
+            setActiveSessionUI(data.username);
           }
-          setActiveSessionUI(data.username);
         } else {
           clearLocalSession();
         }
@@ -97,6 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    applyRememberedPrefs();
     checkSession();
 
     // Toggle Password Visibility
@@ -113,6 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function openLogin() {
       if (loginModal && loginModalContent) {
+        applyRememberedPrefs();
         loginModal.classList.remove('opacity-0', 'pointer-events-none');
         loginModalContent.classList.remove('scale-95');
         loginModalContent.classList.add('scale-100');
@@ -128,6 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loginModalContent.classList.add('scale-95');
         if (loginError) loginError.classList.add('hidden');
         if (loginForm) loginForm.reset();
+        applyRememberedPrefs();
         
         if (passwordInput) passwordInput.setAttribute('type', 'password');
         if (togglePasswordBtn) {
@@ -150,7 +289,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (headerLoginBtn) {
       headerLoginBtn.addEventListener('click', () => {
         if (isSessionActive) {
-          window.location.href = 'admin/build/dashboard.html';
+          if (pendingPasswordChange) {
+            openForceChangePassModal(pendingUsername);
+          } else {
+            window.location.href = 'admin/build/dashboard.html';
+          }
         } else {
           openLogin();
         }
@@ -160,7 +303,11 @@ document.addEventListener('DOMContentLoaded', () => {
       menuLoginBtn.addEventListener('click', (e) => {
         e.preventDefault();
         if (isSessionActive) {
-          window.location.href = 'admin/build/dashboard.html';
+          if (pendingPasswordChange) {
+            openForceChangePassModal(pendingUsername);
+          } else {
+            window.location.href = 'admin/build/dashboard.html';
+          }
         } else {
           openLogin();
         }
@@ -179,8 +326,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (loginForm) {
       loginForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const user = document.getElementById('usernameInput').value;
-        const pass = document.getElementById('passwordInput').value;
+        const user = usernameInput ? usernameInput.value.trim() : '';
+        const pass = passwordInput ? passwordInput.value : '';
+        const rememberMe = !!(rememberMeInput && rememberMeInput.checked);
         const loginBtn = e.target.querySelector('button[type="submit"]');
 
         if (loginError) loginError.classList.add('hidden');
@@ -191,13 +339,26 @@ document.addEventListener('DOMContentLoaded', () => {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: user, password: pass })
+          body: JSON.stringify({ username: user, password: pass, rememberMe })
         })
         .then(response => response.json())
         .then(data => {
             if (data.success) {
                 localStorage.setItem('adminUsername', user);
                 localStorage.setItem('loginTimestamp', Date.now().toString());
+                if (rememberMe) {
+                  saveRememberedCredentials(user, pass);
+                } else {
+                  clearRememberedCredentials();
+                }
+
+                if (data.mustChangePassword) {
+                  pendingUsername = user;
+                  pendingRememberState = rememberMe;
+                  if (loginBtn) loginBtn.innerHTML = 'Sign In';
+                  openForceChangePassModal(user);
+                  return;
+                }
 
                 if (loginBtn) {
                   loginBtn.innerHTML = 'Success! Redirecting...';

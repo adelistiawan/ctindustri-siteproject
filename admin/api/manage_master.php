@@ -13,10 +13,42 @@ $action = $_GET['action'] ?? 'get_all';
 $entity = $_GET['entity'] ?? '';
 $userRole = $_SESSION['role'] ?? 'User';
 
+/**
+ * Ensure master_statuses.type supports custom types ('investor', 'expenses')
+ * and seeds default statuses when missing.
+ */
+function ensureExtraStatusSupport($pdo) {
+    try {
+        $col = $pdo->query("SHOW COLUMNS FROM master_statuses LIKE 'type'")->fetch(PDO::FETCH_ASSOC);
+        if ($col && isset($col['Type']) && stripos($col['Type'], 'enum(') === 0) {
+            $pdo->exec("ALTER TABLE master_statuses MODIFY COLUMN `type` VARCHAR(50) NOT NULL");
+        }
+        // Repair rows where non-strict ENUM truncated 'investor' to ''
+        $pdo->exec("UPDATE master_statuses SET `type` = 'investor' WHERE `type` = '' AND `name` IN ('Lunas', 'Belum Lunas', 'Diperpanjang')");
+        $invCount = (int)$pdo->query("SELECT COUNT(*) FROM master_statuses WHERE LOWER(`type`) = 'investor'")->fetchColumn();
+        if ($invCount === 0) {
+            $ins = $pdo->prepare("INSERT INTO master_statuses (`type`, `name`) VALUES ('investor', ?)");
+            foreach (['Lunas', 'Belum Lunas', 'Diperpanjang'] as $defaultStatus) {
+                $ins->execute([$defaultStatus]);
+            }
+        }
+        $expCount = (int)$pdo->query("SELECT COUNT(*) FROM master_statuses WHERE LOWER(`type`) IN ('expenses', 'expense')")->fetchColumn();
+        if ($expCount === 0) {
+            $ins = $pdo->prepare("INSERT INTO master_statuses (`type`, `name`) VALUES ('expenses', ?)");
+            foreach (['Operasional', 'Hutang', 'Investasi', 'Pembelian Material'] as $defaultStatus) {
+                $ins->execute([$defaultStatus]);
+            }
+        }
+    } catch (\Throwable $e) {
+        // Non-fatal: proceed even if ALTER/UPDATE permissions are restricted
+    }
+}
+
 // ========================================================
 // 1. GET ALL MASTER DATA (Allowed for ALL users so dropdowns work)
 // ========================================================
 if ($action === 'get_all') {
+    ensureExtraStatusSupport($pdo);
     try {
         $operations = $pdo->query("SELECT * FROM master_operations ORDER BY company_code ASC, purchase_group ASC")->fetchAll(PDO::FETCH_ASSOC);
         $categories = $pdo->query("SELECT id, name FROM master_categories ORDER BY name ASC")->fetchAll(PDO::FETCH_ASSOC);
@@ -24,6 +56,8 @@ if ($action === 'get_all') {
         $uom = $pdo->query("SELECT id, code, description FROM master_uom ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
         $poStatuses = $pdo->query("SELECT id, name FROM master_statuses WHERE LOWER(type) = 'po' ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
         $invStatuses = $pdo->query("SELECT id, name FROM master_statuses WHERE LOWER(type) IN ('invoice', 'inv') ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $investorStatuses = $pdo->query("SELECT id, name FROM master_statuses WHERE LOWER(type) = 'investor' ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $expenseStatuses = $pdo->query("SELECT id, name FROM master_statuses WHERE LOWER(type) IN ('expenses', 'expense') ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 
         echo json_encode([
             'success' => true,
@@ -32,7 +66,9 @@ if ($action === 'get_all') {
             'manufactures' => $manufactures ?: [],
             'uom' => $uom ?: [],
             'poStatuses' => $poStatuses ?: [],
-            'invStatuses' => $invStatuses ?: []
+            'invStatuses' => $invStatuses ?: [],
+            'investorStatuses' => $investorStatuses ?: [],
+            'expenseStatuses' => $expenseStatuses ?: []
         ]);
     } catch (\PDOException $e) {
         echo json_encode(['success' => false, 'message' => 'DB Error: ' . $e->getMessage()]);
@@ -140,6 +176,53 @@ if ($action === 'delete') {
         $stmt = $pdo->prepare("DELETE FROM $table WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['success' => true]);
+    } catch (\PDOException $e) {
+        echo json_encode(['success' => false, 'message' => 'DB Error: ' . $e->getMessage()]);
+    }
+    exit;
+}
+
+// 5. DELETE ALL MASTER RECORDS (Typed phrase required)
+if ($action === 'delete_all') {
+    $input = json_decode(file_get_contents('php://input'), true) ?: [];
+    $confirmation = trim((string)($input['confirmation'] ?? ''));
+    if ($confirmation !== "i'm sure want to reset this data") {
+        echo json_encode([
+            'success' => false,
+            'message' => "Confirmation text did not match. Please type exactly: i'm sure want to reset this data"
+        ]);
+        exit;
+    }
+
+    $target = trim((string)($input['entity'] ?? $entity));
+    $tables = [
+        'category' => 'master_categories',
+        'manufacture' => 'master_manufactures',
+        'uom' => 'master_uom',
+        'status' => 'master_statuses',
+        'operation' => 'master_operations'
+    ];
+
+    try {
+        $toClear = [];
+        if ($target === '' || $target === 'all') {
+            $toClear = array_values($tables);
+            $msg = 'All Master Data records (UoM, Categories, Manufacturers, Statuses, Logistics Matrix) have been deleted.';
+        } elseif (isset($tables[$target])) {
+            $toClear = [$tables[$target]];
+            $msg = "All Master Data records in \"{$target}\" have been deleted.";
+        } else {
+            echo json_encode(['success' => false, 'message' => 'Invalid Master Data entity.']);
+            exit;
+        }
+
+        foreach ($toClear as $tbl) {
+            $pdo->exec("DELETE FROM {$tbl}");
+            try {
+                $pdo->exec("ALTER TABLE {$tbl} AUTO_INCREMENT = 1");
+            } catch (\Throwable $ddlErr) {}
+        }
+        echo json_encode(['success' => true, 'message' => $msg]);
     } catch (\PDOException $e) {
         echo json_encode(['success' => false, 'message' => 'DB Error: ' . $e->getMessage()]);
     }

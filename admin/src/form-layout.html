@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="ie=edge" />
     <title>Data Entry | Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   </head>
   <body
     x-data="{ page: 'formLayout', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
@@ -19,22 +21,77 @@
         <include src="./partials/header.html"></include>
 
         <main>
-          <div class="mx-auto max-w-[1536px] p-4 md:p-6" x-data="{ activeTab: 'po' }">
+          <div class="mx-auto max-w-[1536px] p-4 md:p-6" x-data="{ activeTab: (['po','invoice','purchasing','investor','expenses','inflow'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'po') }">
             
             <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 class="text-title-md2 font-bold text-black dark:text-white">Transactional Data Entry</h2>
+              <div>
+                <h2 class="text-title-md2 font-bold text-black dark:text-white">Transactional Data Entry</h2>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Record Purchase Orders, Invoices, Purchasing Data, Investors, Outflow Cash, and Inflow Cash.</p>
+              </div>
+              <a href="report.html" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 shadow-sm shrink-0">
+                View PO Profit Report &rarr;
+              </a>
             </div>
 
             <!-- Tabs -->
-            <div class="mb-6 flex space-x-4 border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
-              <button @click="activeTab = 'po'" :class="activeTab === 'po' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchase Order (PO)</button>
-              <button @click="activeTab = 'invoice'" :class="activeTab === 'invoice' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Invoice</button>
-              <button @click="activeTab = 'purchasing'" :class="activeTab === 'purchasing' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchasing Data</button>
+            <div class="mb-6 dash-tabs-bar border-b border-gray-200 dark:border-gray-800">
+              <button @click="activeTab = 'po'" :class="activeTab === 'po' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchase Order (PO)</button>
+              <button @click="activeTab = 'invoice'" :class="activeTab === 'invoice' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Invoice</button>
+              <button @click="activeTab = 'purchasing'" :class="activeTab === 'purchasing' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchasing Data</button>
+              <button @click="activeTab = 'investor'" :class="activeTab === 'investor' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Investor</button>
+              <button @click="activeTab = 'expenses'" :class="activeTab === 'expenses' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Outflow Cash</button>
+              <button @click="activeTab = 'inflow'" :class="activeTab === 'inflow' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Inflow Cash</button>
             </div>
 
             <!-- ====== PO Form Section ====== -->
             <div x-show="activeTab === 'po'" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
               <div class="p-5 sm:p-8">
+
+                <!-- PO PDF Auto-Fill & Multi-Item Line Selector -->
+                <div id="poPdfImporterCard" class="mb-7 rounded-xl border border-gray-200 bg-gray-50/70 p-4 sm:p-5 dark:border-gray-800 dark:bg-gray-800/40">
+                  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h3 class="text-sm font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-brand-500/10 text-brand-500">
+                          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+                        </span>
+                        Import PO from PDF
+                      </h3>
+                      <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Upload a PO PDF file to fill in the form automatically. If the PO has multiple items, choose which item you want to save first, review the details, and click Save.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                      <input type="file" id="poPdfFileInput" accept=".pdf,application/pdf" class="hidden" />
+                      <button type="button" id="poPdfUploadBtn" class="bg-brand-500 hover:bg-brand-600 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                        Upload PO PDF
+                      </button>
+                      <button type="button" id="poPdfClearBtn" class="hidden rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">
+                        Clear PDF
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Dropzone / Status Bar -->
+                  <div id="poPdfDropZone" class="mt-3 flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-white px-4 py-3 text-center text-xs text-gray-500 transition-colors hover:border-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 cursor-pointer">
+                    <span id="poPdfDropLabel">Drag &amp; drop PO PDF here, or click <strong>Upload PO PDF</strong></span>
+                  </div>
+
+                  <!-- Multi-Item Line Selector (mirrors DO/PL checklist cards) -->
+                  <div id="poPdfLineSelectorBox" class="hidden mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 flex-col gap-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span id="poPdfSummaryTitle" class="text-xs font-bold text-brand-500 uppercase tracking-wide">Detected PO Lines</span>
+                        <span id="poPdfSavedCounter" class="inline-flex items-center rounded-full bg-gray-200 px-2.5 py-0.5 text-[11px] font-bold text-gray-700 dark:bg-gray-700 dark:text-gray-200">0 / 0 Saved</span>
+                      </div>
+                      <span class="text-[11px] text-gray-500 dark:text-gray-400">Click the item you want to fill and save first</span>
+                    </div>
+                    <div id="poPdfLineCards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+                  </div>
+
+                  <!-- Lookup & Validation Warnings -->
+                  <div id="poPdfWarningsBox" class="hidden mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"></div>
+                </div>
+
                 <form id="formPO" onsubmit="window.saveToDatabase(event, 'cti_po_db')">
                   
                   <div class="flex flex-col gap-6">
@@ -47,26 +104,28 @@
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Customer Part Number</label><input type="text" name="customerPartNumber" class="form-input-cti w-full" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Part Number</label><input type="text" name="partNumber" class="form-input-cti w-full" /></div>
                     
+                    <div class="w-full md:w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Description</label><input type="text" name="description" class="form-input-cti w-full" /></div>
+
                     <div class="max-w-[250px]">
                       <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Category</label>
-                      <select name="category" id="poCategory" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Category --"><option value="">-- Select Category --</option></select>
+                      <select name="category" id="poCategory" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Category"><option value="">Select Category</option></select>
                     </div>
 
-                    <div class="max-w-[250px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manufactures</label>
-                      <select name="manufactures" id="poManufactures" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Manufacture --"><option value="">-- Select Manufacture --</option></select>
-                    </div>
-
-                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Description</label><input type="text" name="description" class="form-input-cti w-full" /></div>
-
-                    <div class="max-w-[250px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Company Code</label>
-                      <select name="companyCode" id="poCompanyCode" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Company Code --"><option value="">-- Select Company Code --</option></select>
-                    </div>
-
-                    <div class="w-3/4">
+                    <div class="w-full md:w-3/4">
                       <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Customer <span class="text-xs text-brand-500">(Auto-filled)</span></label>
                       <select name="customer" id="poCustomer" class="form-input-cti w-full font-semibold text-brand-500 bg-white dark:bg-gray-900" disabled placeholder="Auto-filled from Company Code"><option value="">Auto-filled from Company Code</option></select>
+                    </div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Requisitioner Address <span class="text-xs text-brand-500">(Auto-filled)</span></label>
+                      <input type="text" name="requisitionerAddress" id="poRequisitioner" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Purchase Group" />
+                    </div>
+
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Term</label><input type="text" name="paymentTerm" class="form-input-cti w-full" /></div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Purchase Group <span class="text-xs text-brand-500">(Linked to Code)</span></label>
+                      <select name="purchaseGroup" id="poPurchaseGroup" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Group"><option value="">Select Group</option></select>
                     </div>
 
                     <div class="max-w-[250px]">
@@ -75,18 +134,8 @@
                     </div>
 
                     <div class="max-w-[250px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Purchase Group <span class="text-xs text-brand-500">(Linked to Code)</span></label>
-                      <select name="purchaseGroup" id="poPurchaseGroup" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Group --"><option value="">-- Select Group --</option></select>
-                    </div>
-
-                    <div class="max-w-[250px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Requisitioner Address <span class="text-xs text-brand-500">(Auto-filled)</span></label>
-                      <input type="text" name="requisitionerAddress" id="poRequisitioner" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Purchase Group" />
-                    </div>
-
-                    <div class="max-w-[250px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Term</label>
-                      <select name="transportTerm" id="poTransTerm" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Transport Term --"><option value="">-- Select Transport Term --</option></select>
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Company Code</label>
+                      <select name="companyCode" id="poCompanyCode" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Company Code"><option value="">Select Company Code</option></select>
                     </div>
 
                     <div class="max-w-[250px]">
@@ -94,28 +143,38 @@
                       <input type="text" name="deliveryTerm" id="poDeliveryTerm" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Transport Term" />
                     </div>
 
-                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Term Description <span class="text-xs text-brand-500">(Auto-filled)</span></label><input type="text" name="transportTermDescription" id="poTransDesc" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Transport Term" /></div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Term</label>
+                      <select name="transportTerm" id="poTransTerm" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Transport Term"><option value="">Select Transport Term</option></select>
+                    </div>
+
+                    <div class="w-full md:w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Term Description <span class="text-xs text-brand-500">(Auto-filled)</span></label><input type="text" name="transportTermDescription" id="poTransDesc" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Transport Term" /></div>
                     
-                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Location <span class="text-xs text-brand-500">(Auto-filled)</span></label><input type="text" name="transportLocation" id="poTransLoc" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Transport Term" /></div>
+                    <div class="w-full md:w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Transport Location <span class="text-xs text-brand-500">(Auto-filled)</span></label><input type="text" name="transportLocation" id="poTransLoc" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-filled from Transport Term" /></div>
                     
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Need By Date</label><input type="text" name="needBy" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
-                    
-                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Term</label><input type="text" name="paymentTerm" class="form-input-cti w-full" /></div>
+
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Confirmed Date in ARIBA <span class="text-xs text-gray-400">(Manual)</span></label><input type="text" name="confirmedDateAriba" id="poConfirmedDateAriba" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
                     
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Quantity</label><input type="text" inputmode="decimal" name="quantity" id="poQty" class="form-input-cti w-full format-num" /></div>
                     
                     <div class="max-w-[250px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">UoM</label>
-                      <select name="unit" id="poUnit" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select UoM --"><option value="">-- Select UoM --</option></select>
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Unit of Measure</label>
+                      <select name="unit" id="poUnit" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Unit of Measure"><option value="">Select Unit of Measure</option></select>
                     </div>
                     
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Unit Price</label><input type="text" inputmode="decimal" name="unitPrice" id="poPrice" class="form-input-cti w-full format-num" /></div>
                     
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Subtotal</label><input type="text" name="subtotal" id="poSubtotal" class="form-input-cti w-full font-bold text-brand-500 format-num" readonly /></div>
+
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manufactures</label>
+                      <select name="manufactures" id="poManufactures" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Manufacture"><option value="">Select Manufacture</option></select>
+                    </div>
                     
                     <div class="max-w-[250px]">
                       <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
-                      <select name="status" id="poStatus" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Status --"><option value="">-- Select Status --</option></select>
+                      <select name="status" id="poStatus" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Status"><option value="">Select Status</option></select>
                     </div>
 
                   </div>
@@ -132,50 +191,158 @@
             <!-- ====== Invoice Form Section ====== -->
             <div x-show="activeTab === 'invoice'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
               <div class="p-5 sm:p-8">
+
+                <!-- Invoice cXML Auto-Fill & Multi-Item Line Selector -->
+                <div id="invCxmlImporterCard" class="mb-7 rounded-xl border border-gray-200 bg-gray-50/70 p-4 sm:p-5 dark:border-gray-800 dark:bg-gray-800/40">
+                  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h3 class="text-sm font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-brand-500/10 text-brand-500">
+                          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+                        </span>
+                        Import Invoice from cXML
+                      </h3>
+                      <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Upload an Ariba cXML (.xml, .cxml, .txt) file to fill the invoice form automatically. If there are multiple items, choose which item to review and save first.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                      <input type="file" id="invCxmlFileInput" accept=".xml,.cxml,.txt,text/xml,application/xml" class="hidden" />
+                      <button type="button" id="invCxmlUploadBtn" class="bg-brand-500 hover:bg-brand-600 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                        Upload Invoice cXML
+                      </button>
+                      <button type="button" id="invCxmlClearBtn" class="hidden rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">
+                        Clear File
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="invCxmlDropZone" class="mt-3 flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-white px-4 py-3 text-center text-xs text-gray-500 transition-colors hover:border-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 cursor-pointer">
+                    <span id="invCxmlDropLabel">Drag &amp; drop Ariba cXML file here, or click <strong>Upload Invoice cXML</strong></span>
+                  </div>
+
+                  <div id="invCxmlLineSelectorBox" class="hidden mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 flex-col gap-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span id="invCxmlSummaryTitle" class="text-xs font-bold text-brand-500 uppercase tracking-wide">Detected Invoice Lines</span>
+                        <span id="invCxmlSavedCounter" class="inline-flex items-center rounded-full bg-gray-200 px-2.5 py-0.5 text-[11px] font-bold text-gray-700 dark:bg-gray-700 dark:text-gray-200">0 / 0 Saved</span>
+                      </div>
+                      <span class="text-[11px] text-gray-500 dark:text-gray-400">Click the item you want to fill and save first</span>
+                    </div>
+                    <div id="invCxmlLineCards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+                  </div>
+
+                  <div id="invCxmlWarningsBox" class="hidden mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"></div>
+                </div>
+
                 <form id="formInvoice" onsubmit="window.saveToDatabase(event, 'cti_invoice_db')">
                   
                   <div class="flex flex-col gap-6">
-                    <div class="max-w-[250px]">
+                    <div class="max-w-[460px]">
                       <label class="mb-1.5 block text-sm font-bold text-brand-500">
                         Purchase Order Number * 
                         <span class="block mt-0.5 font-normal text-gray-500 dark:text-gray-400 text-xs">(Select existing or type new)</span>
                       </label>
                       <select name="purchaseOrderNumber" id="invPoNumber" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Search PO or type manual..."></select>
                     </div>
+                    <div id="invPoChecklistBox" class="hidden rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-gray-700 dark:bg-gray-800/40 flex-col gap-2 text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="invPoChecklistTitle" class="font-bold text-brand-500 uppercase">Select Item from PO:</span>
+                        <span class="text-[11px] text-gray-500 dark:text-gray-400">Click the item you want to fill and save first</span>
+                      </div>
+                      <div id="invPoChecklistItems" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+                    </div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Order Item</label><input type="text" name="orderItem" id="invOrderItem" class="form-input-cti w-full" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-brand-500">Invoice Number *</label><input type="text" name="invoiceNumber" required class="form-input-cti w-full" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Item Number</label><input type="text" name="itemNumber" class="form-input-cti w-full" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-brand-500">Invoice Date *</label><input type="text" name="invoiceDate" id="invDate" required class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
-                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Due Date</label><input type="text" name="dueDate" id="invDueDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Schedule Payment (45) <span class="text-xs text-brand-500">(Auto-calculated)</span></label><input type="date" name="schedulePayment45" id="invSched45" class="form-input-cti w-full font-semibold text-brand-500" readonly /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Schedule Payment (60) <span class="text-xs text-brand-500">(Auto-calculated)</span></label><input type="date" name="schedulePayment60" id="invSched60" class="form-input-cti w-full font-semibold text-brand-500" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Due Date</label><input type="text" name="dueDate" id="invDueDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
+                      <select name="status" id="invStatus" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Status"><option value="">Select Status</option></select>
+                    </div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Days Past Due <span class="text-xs text-brand-500">(Auto-calculated)</span></label><input type="number" name="daysPastDue" id="invPastDue" class="form-input-cti w-full font-semibold text-brand-500" readonly /></div>
-                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Terms</label><input type="text" name="paymentTerms" id="invPaymentTerms" class="form-input-cti w-full" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bill To</label><input type="text" name="billTo" id="invBillTo" class="form-input-cti w-full" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Terms</label><input type="text" name="paymentTerms" id="invPaymentTerms" class="form-input-cti w-full" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Part No</label><input type="text" name="partNo" id="invPartNo" class="form-input-cti w-full" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Material Number</label><input type="text" name="materialNumber" id="invMaterialNumber" class="form-input-cti w-full" /></div>
                     
-                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Description</label><input type="text" name="description" id="invDescription" class="form-input-cti w-full" /></div>
+                    <div class="w-full md:w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Description</label><input type="text" name="description" id="invDescription" class="form-input-cti w-full" /></div>
                     
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Qty <span class="text-xs text-gray-500" id="invQtyLimitTxt"></span></label><input type="text" inputmode="decimal" name="qty" id="invQty" class="form-input-cti w-full format-num" /></div>
                     <div class="max-w-[250px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">UoM</label>
-                      <select name="unit" id="invUnit" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select UoM --"><option value="">-- Select UoM --</option></select>
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Unit of Measure</label>
+                      <select name="unit" id="invUnit" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Unit of Measure"><option value="">Select Unit of Measure</option></select>
                     </div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Unit Price</label><input type="text" inputmode="decimal" name="unitPrice" id="invPrice" class="form-input-cti w-full format-num" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Subtotal</label><input type="text" name="subtotal" id="invSubtotal" class="form-input-cti w-full font-bold format-num" readonly /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Category</label><input type="text" name="taxCategory" class="form-input-cti w-full" /></div>
                     
-                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Description</label><input type="text" name="taxDescription" class="form-input-cti w-full" /></div>
+                    <div class="w-full md:w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Description</label><input type="text" name="taxDescription" class="form-input-cti w-full" /></div>
                     
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Rate (%)</label><input type="text" inputmode="decimal" name="taxRate" id="invTaxRate" class="form-input-cti w-full format-num" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Taxable Amount</label><input type="text" name="taxableAmount" id="invTaxable" class="form-input-cti w-full format-num" readonly /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tax Amount</label><input type="text" name="taxAmount" id="invTaxAmt" class="form-input-cti w-full format-num" readonly /></div>
-                    <div class="max-w-[250px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
-                      <select name="status" id="invStatus" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="-- Select Status --"><option value="">-- Select Status --</option></select>
-                    </div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-xl font-bold text-gray-800 dark:text-white mt-2">Total *</label><input type="text" name="total" id="invTotal" required class="form-input-cti w-full text-xl font-bold text-brand-500 h-[56px] format-num" readonly /></div>
+
+                    <div id="invCreditBox" class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 max-w-[660px] space-y-3">
+                      <div class="text-xs font-bold text-gray-800 dark:text-white uppercase">Company Credit Auto-Update (When Invoice Status is Paid)</div>
+                      <p class="text-[11px] text-gray-500 dark:text-gray-400">When Status is <strong>Paid</strong> and Auto-Update is <strong>Yes</strong>, automatically posts a <strong>Bank Loan Paid</strong> Outflow Cash record (&ldquo;Membayar hutang bank ke &lt;Facility&gt;&rdquo;).</p>
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Auto-Update Credit?</label>
+                          <select name="autoUpdateCredit" id="invAutoUpdateCredit" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                            <option value="no" selected>No</option>
+                            <option value="yes">Yes (When Paid)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Credit Category</label>
+                          <select name="creditCategory" id="invCreditCategory" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                            <option value="SCF">SCF</option>
+                            <option value="Plafond">Plafond</option>
+                            <option value="Rekening Koran">Rekening Koran</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Effect</label>
+                          <select name="creditDirection" id="invCreditDirection" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                            <option value="release" selected>Bank Loan Paid (+ Available)</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div id="invTaxCreditOptions" class="hidden pt-3 border-t border-gray-200 dark:border-gray-700 space-y-3">
+                        <div>
+                          <div class="text-xs font-bold text-gray-700 dark:text-gray-200 mb-1.5">Tax Transaction Classification *</div>
+                          <div class="flex flex-wrap items-center gap-5">
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                              <input type="checkbox" class="inv-tax-cb pur-credit-cb" id="invTaxNonWapu" value="NON_WAPU" checked />
+                              <span>NON WAPU <span class="font-normal text-gray-500">(Standard — uses Total Invoice by default)</span></span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                              <input type="checkbox" class="inv-tax-cb pur-credit-cb" id="invTaxWapu" value="WAPU" />
+                              <span>WAPU <span class="font-normal text-gray-500">(Tax Withheld by Collector)</span></span>
+                            </label>
+                          </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+                          <div class="flex-1 min-w-[200px]">
+                            <label class="mb-1 block text-xs font-bold text-gray-700 dark:text-gray-300">Payment Amount to Repay Credit (IDR)</label>
+                            <input type="text" inputmode="decimal" name="customPaidAmount" id="invCustomPaidAmount" class="form-input-cti w-full bg-white dark:bg-gray-900 font-semibold format-num" placeholder="0" />
+                          </div>
+                          <div id="invDeductPpnWrap" class="hidden flex-1 pb-1.5">
+                            <label class="inline-flex items-start gap-2 cursor-pointer select-none">
+                              <input type="checkbox" name="deductPpn" id="invDeductPpn" value="1" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" />
+                              <span class="text-xs leading-tight">
+                                <strong class="block text-gray-800 dark:text-white">Deduct PPN &mdash; Pay Using Subtotal</strong>
+                                <span class="text-[11px] text-gray-500 dark:text-gray-400">Auto-fills custom amount with Invoice Subtotal (excluding PPN).</span>
+                              </span>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                   
                   <div class="mt-8 flex items-center justify-start gap-3 pt-5 border-t border-gray-100 dark:border-gray-800">
@@ -192,20 +359,31 @@
               <div class="p-5 sm:p-8">
                 <form id="formPurchasing" onsubmit="window.saveToDatabase(event, 'cti_purchasing_db')">
                   <div class="flex flex-col gap-6">
-                    <div class="max-w-[250px]">
+                    <div class="max-w-[460px]">
                       <label class="mb-1.5 block text-sm font-bold text-brand-500">
                         PO Number Reference
                         <span class="block mt-0.5 font-normal text-gray-500 dark:text-gray-400 text-xs">(Select PO to auto-fill Material, Part No &amp; Description)</span>
                       </label>
                       <select name="poNumber" id="purPoNumber" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Search PO or leave blank..."></select>
                     </div>
+                    <div id="purPoChecklistBox" class="hidden rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-gray-700 dark:bg-gray-800/40 flex-col gap-2 text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="purPoChecklistTitle" class="font-bold text-brand-500 uppercase">Select Item from PO:</span>
+                        <span class="text-[11px] text-gray-500 dark:text-gray-400">Click the item you want to fill and save first</span>
+                      </div>
+                      <div id="purPoChecklistItems" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+                    </div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Order Item</label><input type="text" name="orderItem" id="purOrderItem" class="form-input-cti w-full" /></div>
 
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-brand-500">Material Number</label><input type="text" name="materialNumber" id="purMaterialNumber" class="form-input-cti w-full" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Part Number</label><input type="text" name="partNumber" id="purPartNumber" class="form-input-cti w-full" /></div>
-                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-bold text-brand-500">Material Description *</label><input type="text" name="description" id="purDescription" required class="form-input-cti w-full" /></div>
+                    <div class="w-full md:w-3/4"><label class="mb-1.5 block text-sm font-bold text-brand-500">Material Description *</label><input type="text" name="description" id="purDescription" required class="form-input-cti w-full" /></div>
 
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Qty</label><input type="text" inputmode="decimal" name="qty" id="purQty" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">UoM</label>
+                      <select name="uom" id="purUom" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select UoM"><option value="">Select UoM</option></select>
+                    </div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Lead Time</label><input type="text" name="leadTime" id="purLeadTime" class="form-input-cti w-full" placeholder="e.g. 14" /></div>
                     <div class="max-w-[250px]">
                       <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">UoT</label>
@@ -218,9 +396,38 @@
                       </datalist>
                     </div>
 
-                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Purchase Price</label><input type="text" inputmode="decimal" name="purchasePrice" id="purPurchasePrice" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Unit Price</label><input type="text" inputmode="decimal" name="purchasePrice" id="purPurchasePrice" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="flex flex-wrap items-end gap-5">
+                      <div class="w-[250px]">
+                        <label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Total Price <span class="text-xs font-normal text-brand-500">(Qty &times; Unit Price)</span></label>
+                        <input type="text" inputmode="decimal" name="totalPrice" id="purTotalPrice" class="form-input-cti w-full font-semibold format-num" placeholder="0" />
+                      </div>
+                      <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/40 px-4 py-2.5 flex flex-col gap-1.5">
+                        <span class="text-xs font-bold text-gray-700 dark:text-gray-200">Tax Type (Supplier PPN)</span>
+                        <div class="flex items-center gap-4">
+                          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                            <input type="checkbox" class="pur-tax-cb pur-credit-cb" id="purTaxNonWapu" value="NON_WAPU" checked />
+                            <span>NON WAPU</span>
+                          </label>
+                          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                            <input type="checkbox" class="pur-tax-cb pur-credit-cb" id="purTaxWapu" value="WAPU" />
+                            <span>WAPU (Add PPN)</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                    <div id="purPpnFieldsBox" class="hidden flex flex-wrap gap-4 max-w-[520px] rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/10 p-4">
+                      <div class="flex-1 min-w-[160px]">
+                        <label class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">PPN (%)</label>
+                        <input type="text" inputmode="decimal" name="ppnPct" id="purPpnPct" class="form-input-cti w-full bg-white dark:bg-gray-900 format-num" placeholder="e.g. 11" />
+                      </div>
+                      <div class="flex-1 min-w-[200px]">
+                        <label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">PPN (IDR) <span class="text-xs font-normal text-amber-600 dark:text-amber-400">(Total Price &times; PPN%)</span></label>
+                        <input type="text" inputmode="decimal" name="ppnIdr" id="purPpnIdr" class="form-input-cti w-full font-bold text-amber-700 dark:text-amber-300 format-num" readonly placeholder="0" />
+                      </div>
+                    </div>
                     <div class="max-w-[320px]">
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Amount <span class="text-xs text-gray-400">(e.g. DP 50% or 100%)</span></label>
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Settled <span class="text-xs text-gray-400">(e.g. DP 50% or 100%)</span></label>
                       <div class="flex items-center gap-2">
                         <input type="text" inputmode="decimal" name="paymentAmount" id="purPaymentAmount" class="form-input-cti w-full format-num" placeholder="0" />
                         <button type="button" onclick="window.setPurchasingPaymentPct(0.5)" class="px-2.5 h-[44px] rounded-lg border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-100 text-xs font-bold shrink-0">50%</button>
@@ -228,25 +435,79 @@
                       </div>
                       <p id="purPaymentProgressHint" class="hidden mt-1 text-xs font-medium"></p>
                     </div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Date</label><input type="text" name="paymentDate" id="purPaymentDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
 
                     <div class="max-w-[250px]">
                       <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manufacture</label>
-                      <input type="text" name="manufacture" id="purManufacture" list="purManufactureDatalist" class="form-input-cti w-full" placeholder="Select or type Manufacture..." />
-                      <datalist id="purManufactureDatalist"></datalist>
+                      <select name="manufacture" id="purManufacture" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Manufacture"><option value="">Select Manufacture</option></select>
                     </div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Account</label><input type="text" name="account" id="purAccount" class="form-input-cti w-full" /></div>
-                    <div class="w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Delivered To</label><input type="text" name="deliveredTo" id="purDeliveredTo" class="form-input-cti w-full" /></div>
+                    <div class="w-full md:w-3/4"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Delivered To</label><input type="text" name="deliveredTo" id="purDeliveredTo" class="form-input-cti w-full" /></div>
 
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date Finished <span class="text-xs text-brand-500">(Alert 3 days prior)</span></label><input type="text" name="dateFinished" id="purDateFinished" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Actual Finished</label><input type="text" name="actualFinished" id="purActualFinished" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Aging Delivery (Days) <span class="text-xs text-brand-500">(Date Finished - Actual)</span></label><input type="text" name="agingDelivery" id="purAgingDelivery" class="form-input-cti w-full font-semibold text-brand-500" readonly placeholder="Auto-calculated" /></div>
 
-                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Fee per EA</label><input type="text" inputmode="decimal" name="feePerEa" id="purFeePerEa" class="form-input-cti w-full format-num" placeholder="0" /></div>
-                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Subtotal Fee <span class="text-xs font-normal text-brand-500">(Fee per EA &times; Qty)</span></label><input type="text" name="subtotalFee" id="purSubtotalFee" class="form-input-cti w-full font-bold format-num" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Fee/Unit (User 1)</label><input type="text" inputmode="decimal" name="feePerEa" id="purFeePerEa" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Total Fee (User 1) <span class="text-xs font-normal text-brand-500">(Fee/Unit 1 &times; Qty)</span></label><input type="text" name="totalFeeUser1" id="purTotalFeeUser1" class="form-input-cti w-full font-bold format-num" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Paid Fee to (User 1)</label><input type="text" name="paidFeeToUser1" id="purPaidFeeToUser1" class="form-input-cti w-full" placeholder="Recipient / Route..." /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date Fee Payment (User 1)</label><input type="text" name="paymentFeeDate" id="purPaymentFeeDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Fee/Unit (User 2)</label><input type="text" inputmode="decimal" name="feePerUnitUser2" id="purFeePerUnitUser2" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Total Fee (User 2) <span class="text-xs font-normal text-brand-500">(Fee/Unit 2 &times; Qty)</span></label><input type="text" name="totalFeeUser2" id="purTotalFeeUser2" class="form-input-cti w-full font-bold format-num" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Paid Fee to (User 2)</label><input type="text" name="paidFeeToUser2" id="purPaidFeeToUser2" class="form-input-cti w-full" placeholder="Recipient / Route..." /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date Fee Payment (User 2)</label><input type="text" name="dateFeePaymentUser2" id="purDateFeePaymentUser2" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Packing Fee</label><input type="text" inputmode="decimal" name="packingFee" id="purPackingFee" class="form-input-cti w-full format-num" placeholder="0" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Packing Fee to</label><input type="text" name="packingFeeTo" id="purPackingFeeTo" class="form-input-cti w-full" placeholder="Recipient name..." /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Delivery Fee</label><input type="text" inputmode="decimal" name="deliveryFee" id="purDeliveryFee" class="form-input-cti w-full format-num" placeholder="0" /></div>
-                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Fee Date</label><input type="text" name="paymentFeeDate" id="purPaymentFeeDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Delivery Fee to</label><input type="text" name="deliveryFeeTo" id="purDeliveryFeeTo" class="form-input-cti w-full" placeholder="Carrier / Recipient..." /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Official Meeting Fee</label><input type="text" inputmode="decimal" name="officialMeetingFee" id="purOfficialMeetingFee" class="form-input-cti w-full format-num" placeholder="0" /></div>
                     <div class="max-w-[250px]"><label class="mb-1.5 block text-xl font-bold text-gray-800 dark:text-white mt-2">Total Fee</label><input type="text" name="totalFee" id="purTotalFee" class="form-input-cti w-full text-xl font-bold text-brand-500 h-[56px] format-num" readonly /></div>
+                    <div class="max-w-[250px]"><label class="mb-1.5 block text-xl font-bold text-gray-800 dark:text-white mt-2">Total Need to be Paid</label><input type="text" name="totalCogs" id="purTotalCogs" class="form-input-cti w-full text-xl font-bold text-brand-500 h-[56px] format-num" readonly /></div>
+
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 max-w-[620px] space-y-3">
+                      <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                        <input type="checkbox" name="alreadyTransferred" id="purAlreadyTransferred" value="1" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" />
+                        <span class="text-sm font-bold text-gray-800 dark:text-white">Already Transferred Payment</span>
+                      </label>
+                      <p id="purTransferHint" class="text-[11px] text-gray-500 dark:text-gray-400">Leave unchecked if payment has not been transferred (will not auto-post to Outflow Cash).</p>
+                      <div id="purCreditFacilityBox" class="hidden pt-3 border-t border-gray-200 dark:border-gray-700 space-y-3">
+                        <div>
+                          <div class="text-xs font-bold text-gray-700 dark:text-gray-200 mb-2">Funding Source (Prevents Credit Double-Counting):</div>
+                          <div class="flex flex-col sm:flex-row gap-3">
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                              <input type="radio" name="fundingSource" id="purFundCashPool" value="CASH_POOL" class="pur-credit-cb" checked />
+                              <span>Cash Pool (Paid Invoices / Inflow Cash &rarr; Regular Outflow)</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                              <input type="radio" name="fundingSource" id="purFundDirectLoan" value="DIRECT_LOAN" class="pur-credit-cb" />
+                              <span>Direct Loan (Utilize SCF / Plafond / RK directly)</span>
+                            </label>
+                          </div>
+                        </div>
+                        <div id="purDirectLoanFacilities" class="hidden pt-2 border-t border-gray-200/70 dark:border-gray-700 space-y-2">
+                          <div class="text-xs font-semibold text-gray-700 dark:text-gray-300">Select Credit Facility Utilized * <span class="font-normal text-gray-500">(posts Bank Loan Used outflow &amp; increases Used Credit)</span></div>
+                          <div class="flex flex-wrap items-center gap-4">
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                              <input type="checkbox" name="creditCategory" value="Plafond" class="pur-credit-cb" />
+                              <span>Plafond</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                              <input type="checkbox" name="creditCategory" value="SCF" class="pur-credit-cb" />
+                              <span>SCF</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                              <input type="checkbox" name="creditCategory" value="Rekening Koran" class="pur-credit-cb" />
+                              <span>Rekening Koran</span>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 max-w-[620px] space-y-2.5">
+                      <label class="block text-xs font-bold text-gray-800 dark:text-white">Transfer Receipt (Optional — linked to this PO - Item)</label>
+                      <input type="file" id="purReceiptFile" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" class="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100" />
+                      <input type="text" id="purReceiptNotes" class="form-input-cti !h-[38px] w-full text-xs" placeholder="Receipt note (optional, e.g. DP 50% transfer receipt)" />
+                    </div>
                   </div>
 
                   <div class="mt-8 flex items-center justify-start gap-3 pt-5 border-t border-gray-100 dark:border-gray-800">
@@ -258,13 +519,249 @@
             </div>
             <!-- ====== Purchasing Data Form Section End ====== -->
 
+            <!-- ====== Investor Form Section ====== -->
+            <div x-show="activeTab === 'investor'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+              <div class="p-5 sm:p-8">
+                <form id="formInvestor" onsubmit="window.saveToDatabase(event, 'cti_investor_db')">
+                  <div class="flex flex-col gap-6">
+                    <div class="max-w-[320px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">Nama Investor *</label>
+                      <input type="text" name="namaInvestor" id="investorNama" required class="form-input-cti w-full" placeholder="e.g. Investor Name" />
+                    </div>
+                    <div class="w-full md:w-3/4 max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No Saham/Register</label>
+                      <input type="text" name="noSahamRegister" id="investorNoSaham" class="form-input-cti w-full" placeholder="e.g. INV-REG-001" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Invest Tanggal</label>
+                      <input type="text" name="investTanggal" id="investorTanggal" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">Nominal *</label>
+                      <input type="text" inputmode="decimal" name="nominal" id="investorNominal" required class="form-input-cti w-full format-num" placeholder="0" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Share Profit (%)</label>
+                      <input type="text" inputmode="decimal" name="shareProfit" id="investorShareProfit" class="form-input-cti w-full format-num" placeholder="e.g. 5" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">Profit <span class="text-xs font-normal text-brand-500">(Auto or manual)</span></label>
+                      <input type="text" inputmode="decimal" name="profit" id="investorProfit" class="form-input-cti w-full font-semibold format-num" placeholder="0" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-xl font-bold text-gray-800 dark:text-white mt-1">Total</label>
+                      <input type="text" name="total" id="investorTotal" class="form-input-cti w-full text-xl font-bold text-brand-500 h-[56px] format-num" readonly />
+                    </div>
+                    <div class="w-full md:w-3/4 max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Untuk Modal</label>
+                      <input type="text" name="untukModal" id="investorModal" class="form-input-cti w-full" placeholder="e.g. Modal Kerja / Operational" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tanggal Pelunasan</label>
+                      <input type="text" name="tanggalPelunasan" id="investorPelunasan" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tanggal Transfer</label>
+                      <input type="text" name="tanggalTransfer" id="investorTransfer" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status pengembalian</label>
+                      <select name="statusPengembalian" id="investorStatus" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Status"><option value="">Select Status</option></select>
+                    </div>
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 max-w-[520px] space-y-2.5">
+                      <label class="block text-xs font-bold text-gray-800 dark:text-white">Transfer Receipt (Optional — linked to this No Saham/Register)</label>
+                      <input type="file" id="invstReceiptFile" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" class="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100" />
+                      <input type="text" id="invstReceiptNotes" class="form-input-cti !h-[38px] w-full text-xs" placeholder="Receipt note (optional, e.g. Initial investment transfer)" />
+                    </div>
+                  </div>
+
+                  <div class="mt-8 flex items-center justify-start gap-3 pt-5 border-t border-gray-100 dark:border-gray-800">
+                    <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Save Investor</button>
+                    <button type="reset" class="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">Clear Form</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <!-- ====== Investor Form Section End ====== -->
+
+            <!-- ====== Expense/Outflow Form Section ====== -->
+            <div x-show="activeTab === 'expenses'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+              <div class="p-5 sm:p-8">
+                <form id="formExpenses" onsubmit="window.saveToDatabase(event, 'cti_expenses_db')">
+                  <div class="flex flex-col gap-6">
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">Date *</label>
+                      <input type="text" name="expenseDate" id="expenseDate" required class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div class="w-full md:w-3/4 max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">Payment Description *</label>
+                      <input type="text" name="paymentDescription" id="expensePaymentDesc" required class="form-input-cti w-full" placeholder="e.g. Petty Cash / Operational Payment" />
+                    </div>
+                    <div class="max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                        PO
+                        <span class="block mt-0.5 font-normal text-gray-500 dark:text-gray-400 text-xs">(Optional — select PO if linked to a purchase order)</span>
+                      </label>
+                      <select name="poNumber" id="expensePoNumber" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Search PO or leave blank..."></select>
+                    </div>
+                    <div id="expensePoChecklistBox" class="hidden rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-gray-700 dark:bg-gray-800/40 flex-col gap-2 text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="expensePoChecklistTitle" class="font-bold text-brand-500 uppercase">Select Item from PO:</span>
+                        <span class="text-[11px] text-gray-500 dark:text-gray-400">Click the PO item to link with this expense</span>
+                      </div>
+                      <div id="expensePoChecklistItems" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">PO Item</label>
+                      <input type="text" name="poItem" id="expensePoItem" list="expensePoItemDatalist" class="form-input-cti w-full" placeholder="e.g. 10 (select or type manually)" />
+                      <datalist id="expensePoItemDatalist"></datalist>
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">Amount *</label>
+                      <input type="text" inputmode="decimal" name="amount" id="expenseAmount" required class="form-input-cti w-full format-num" placeholder="0" />
+                    </div>
+                    <div class="w-full md:w-3/4 max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Method</label>
+                      <input type="text" name="paymentMethod" id="expensePaymentMethod" class="form-input-cti w-full" placeholder="e.g. Bank Transfer / Cash" />
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
+                      <select name="status" id="expenseStatus" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Select Status"><option value="">Select Status</option></select>
+                    </div>
+                    <div class="w-full md:w-3/4 max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notes</label>
+                      <textarea name="notes" id="expenseNotes" rows="3" class="form-input-cti w-full" placeholder="Optional notes..."></textarea>
+                    </div>
+
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 max-w-[660px] space-y-3">
+                      <div class="text-xs font-bold text-gray-800 dark:text-white uppercase">Outflow Marking &amp; Bank Loan Tracking</div>
+                      <p id="expOutflowHint" class="text-[11px] text-gray-500 dark:text-gray-400"><strong>Regular Expense:</strong> Adds Amount to Total Deductions (-) only; Bank Loan Used stays unchanged.</p>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Outflow Marking</label>
+                          <select name="outflowType" id="expOutflowType" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                            <option value="REGULAR_EXPENSE" selected>Regular Expense (Cash / Bank Outflow)</option>
+                            <option value="BANK_LOAN_USED">Bank Loan Used (Purchase / Expense via Loan)</option>
+                            <option value="BANK_LOAN_PAID">Bank Loan Paid (Repay Bank Loan)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Credit Facility (For Bank Loan Markings)</label>
+                          <select name="creditCategory" id="expCreditCategory" class="form-input-cti w-full bg-white dark:bg-gray-900 disabled:opacity-50" disabled>
+                            <option value="">Not Applicable (Regular Expense)</option>
+                            <option value="SCF">SCF</option>
+                            <option value="Plafond">Plafond</option>
+                            <option value="Rekening Koran">Rekening Koran</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 max-w-[660px] space-y-2.5">
+                      <label class="block text-xs font-bold text-gray-800 dark:text-white">Transfer Receipt (Optional — linked to this Outflow Cash record)</label>
+                      <input type="file" id="expReceiptFile" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" class="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100" />
+                      <input type="text" id="expReceiptNotes" class="form-input-cti !h-[38px] w-full text-xs" placeholder="Receipt note (optional, e.g. Bank transfer slip)" />
+                    </div>
+                  </div>
+
+                  <div class="mt-8 flex items-center justify-start gap-3 pt-5 border-t border-gray-100 dark:border-gray-800">
+                    <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Save Outflow Cash</button>
+                    <button type="reset" class="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">Clear Form</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <!-- ====== Outflow Cash Form Section End ====== -->
+
+            <!-- ====== Inflow Cash Form Section ====== -->
+            <div x-show="activeTab === 'inflow'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+              <div class="p-5 sm:p-8">
+                <form id="formInflow" onsubmit="window.saveToDatabase(event, 'cti_inflow_db')">
+                  <div class="flex flex-col gap-6">
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">Date *</label>
+                      <input type="text" name="inflowDate" id="inflowDate" required class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div class="w-full md:w-3/4 max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">Description *</label>
+                      <input type="text" name="inflowDescription" id="inflowDesc" required class="form-input-cti w-full" placeholder="e.g. Investor Capital / SCF Drawdown" />
+                    </div>
+                    <div class="max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                        PO
+                        <span class="block mt-0.5 font-normal text-gray-500 dark:text-gray-400 text-xs">(Optional — select PO if linked to a purchase order)</span>
+                      </label>
+                      <select name="poNumber" id="inflowPoNumber" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="Search PO or leave blank..."></select>
+                    </div>
+                    <div id="inflowPoChecklistBox" class="hidden rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-gray-700 dark:bg-gray-800/40 flex-col gap-2 text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="inflowPoChecklistTitle" class="font-bold text-brand-500 uppercase">Select Item from PO:</span>
+                        <span class="text-[11px] text-gray-500 dark:text-gray-400">Click the PO item to link with this inflow</span>
+                      </div>
+                      <div id="inflowPoChecklistItems" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">PO Item</label>
+                      <input type="text" name="poItem" id="inflowPoItem" list="inflowPoItemDatalist" class="form-input-cti w-full" placeholder="e.g. 10 (select or type manually)" />
+                      <datalist id="inflowPoItemDatalist"></datalist>
+                    </div>
+                    <div class="max-w-[250px]">
+                      <label class="mb-1.5 block text-sm font-bold text-brand-500">Amount *</label>
+                      <input type="text" inputmode="decimal" name="amount" id="inflowAmount" required class="form-input-cti w-full format-num" placeholder="0" />
+                    </div>
+                    <div class="w-full md:w-3/4 max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payment Method</label>
+                      <input type="text" name="paymentMethod" id="inflowPaymentMethod" class="form-input-cti w-full" placeholder="e.g. Bank Transfer" />
+                    </div>
+                    <div class="w-full md:w-3/4 max-w-[460px]">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notes</label>
+                      <textarea name="notes" id="inflowNotes" rows="3" class="form-input-cti w-full" placeholder="Optional notes..."></textarea>
+                    </div>
+
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 max-w-[660px] space-y-3">
+                      <div class="text-xs font-bold text-gray-800 dark:text-white uppercase">Inflow Source Marking &amp; Credit Tracking</div>
+                      <p id="inflowTypeHint" class="text-[11px] text-gray-500 dark:text-gray-400"><strong>Investor Cash:</strong> Adds Amount to Total Inflow Cash &amp; Investor Inflow; Bank Loan Used stays unchanged.</p>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Inflow Type</label>
+                          <select name="inflowType" id="inflowType" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                            <option value="INVESTOR_CASH" selected>Investor Cash (Modal / Investor Capital)</option>
+                            <option value="LOAN_SCF_PLAFOND">Loan / SCF / Plafond Drawdown</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Credit Facility (For Loan Drawdowns)</label>
+                          <select name="creditCategory" id="inflowCreditCategory" class="form-input-cti w-full bg-white dark:bg-gray-900 disabled:opacity-50" disabled>
+                            <option value="">Not Applicable (Investor Cash)</option>
+                            <option value="SCF">SCF</option>
+                            <option value="Plafond">Plafond</option>
+                            <option value="Rekening Koran">Rekening Koran</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 max-w-[520px] space-y-2.5">
+                      <label class="block text-xs font-bold text-gray-800 dark:text-white">Transfer Receipt (Optional &mdash; linked to ID Inflow)</label>
+                      <input type="file" id="inflowReceiptFile" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" class="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100" />
+                      <input type="text" id="inflowReceiptNotes" class="form-input-cti !h-[38px] w-full text-xs" placeholder="Receipt note (optional, e.g. Investor capital deposit)" />
+                    </div>
+                  </div>
+
+                  <div class="mt-8 flex items-center justify-start gap-3 pt-5 border-t border-gray-100 dark:border-gray-800">
+                    <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Save Inflow Cash</button>
+                    <button type="reset" class="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">Clear Form</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <!-- ====== Inflow Cash Form Section End ====== -->
+
           </div>
         </main>
       </div>
     </div>
 
     <!-- Modals -->
-    <div id="duplicateModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300">
+    <div id="duplicateModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
       <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-lg w-full shadow-xl transform scale-95 transition-transform duration-300">
         <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Duplicate Data Found</h3>
         <p class="text-gray-500 dark:text-gray-400 mb-6 text-sm">This document configuration already exists in the database. How would you like to proceed?</p>
@@ -276,7 +773,7 @@
       </div>
     </div>
 
-    <div id="saveModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300">
+    <div id="saveModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
       <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-sm w-full shadow-xl transform scale-95 transition-transform duration-300">
         <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Confirm Save</h3>
         <p class="text-gray-500 dark:text-gray-400 mb-6 text-sm">Are you sure you want to save this data?</p>
@@ -287,7 +784,7 @@
       </div>
     </div>
 
-    <div id="successModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300">
+    <div id="successModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
       <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-sm w-full shadow-xl transform scale-95 transition-transform duration-300 text-center">
         <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/20 mb-4">
             <svg class="h-6 w-6 text-green-600 dark:text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
@@ -297,5 +794,30 @@
         <button id="btnSuccessOk" class="w-full px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 transition-colors">OK</button>
       </div>
     </div>
+
+    <!-- Friendly Upload / Submit Error & Diagnostics Modal -->
+    <div id="importResultModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-lg w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 flex items-center gap-3">
+          <div id="importResultIcon" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600"></div>
+          <div>
+            <h3 id="importResultTitle" class="text-lg font-bold text-gray-900 dark:text-white">Notice</h3>
+            <p id="importResultSubtitle" class="text-xs text-gray-500 dark:text-gray-400"></p>
+          </div>
+        </div>
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto space-y-4 text-sm text-gray-700 dark:text-gray-300">
+          <p id="importResultMessage" class="leading-relaxed font-medium"></p>
+          <div id="importResultDetailsBox" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-700/40 dark:bg-amber-900/20">
+            <p id="importResultDetailsHeading" class="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300 mb-2">Why this happened</p>
+            <ul id="importResultDetailsList" class="list-disc pl-5 space-y-1 text-xs text-amber-900 dark:text-amber-200"></ul>
+          </div>
+          <p id="importResultTip" class="hidden text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/60 p-3 rounded-lg border border-gray-200 dark:border-gray-700"></p>
+        </div>
+        <div class="p-5 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('importResultModal')" class="px-6 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm transition-colors">OK</button>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
   </body>
 </html>

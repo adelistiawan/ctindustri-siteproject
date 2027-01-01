@@ -552,15 +552,15 @@
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
-      <form id="loginForm" class="flex flex-col space-y-4">
+      <form id="loginForm" action="/admin/api/login.php" method="post" autocomplete="on" class="flex flex-col space-y-4">
         <div>
-          <label class="block text-sm font-semibold text-zinc-700 mb-2">Username</label>
-          <input type="text" id="usernameInput" class="w-full px-4 py-3 rounded-xl bg-zinc-100 border border-zinc-200 focus:outline-none focus:border-brandOrange focus:bg-white transition-colors" placeholder="Enter username" required>
+          <label for="usernameInput" class="block text-sm font-semibold text-zinc-700 mb-2">Username</label>
+          <input type="text" id="usernameInput" name="username" autocomplete="username" class="w-full px-4 py-3 rounded-xl bg-zinc-100 border border-zinc-200 focus:outline-none focus:border-brandOrange focus:bg-white transition-colors" placeholder="Enter username" required>
         </div>
         <div>
-          <label class="block text-sm font-semibold text-zinc-700 mb-2">Password</label>
+          <label for="passwordInput" class="block text-sm font-semibold text-zinc-700 mb-2">Password</label>
           <div class="relative flex items-center">
-            <input type="password" id="passwordInput" class="w-full px-4 py-3 pr-12 rounded-xl bg-zinc-100 border border-zinc-200 focus:outline-none focus:border-brandOrange focus:bg-white transition-colors" placeholder="Enter password" required>
+            <input type="password" id="passwordInput" name="password" autocomplete="current-password" class="w-full px-4 py-3 pr-12 rounded-xl bg-zinc-100 border border-zinc-200 focus:outline-none focus:border-brandOrange focus:bg-white transition-colors" placeholder="Enter password" required>
             <button type="button" id="togglePasswordBtn" class="absolute right-3.5 text-zinc-400 hover:text-black focus:outline-none transition-colors" aria-label="Toggle password visibility">
               <i data-lucide="eye" class="w-5 h-5"></i>
             </button>
@@ -578,6 +578,31 @@
         
         <button type="submit" class="w-full py-4 rounded-xl bg-brandDark text-white font-bold text-lg hover:bg-brandOrange transition-colors mt-2">
           Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== FORCE PASSWORD CHANGE MODAL ======================== -->
+  <div id="forceChangePassModal" class="fixed inset-0 z-[110] bg-brandDark/85 backdrop-blur-md flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+    <div id="forceChangePassContent" class="bg-white rounded-3xl p-8 md:p-10 w-full max-w-md shadow-2xl transform scale-95 transition-transform duration-300">
+      <div class="mb-6">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wide mb-2">Password Reset Required</span>
+        <h3 class="text-2xl font-bold tracking-tight text-brandDark">Change Your Password</h3>
+        <p class="text-sm text-zinc-600 mt-1">An administrator reset your password for <strong id="fcpUsernameLabel"></strong>. Please create a new password before continuing.</p>
+      </div>
+      <form id="forceChangePassForm" class="flex flex-col space-y-4">
+        <div>
+          <label for="fcpNewPass" class="block text-sm font-semibold text-zinc-700 mb-1.5">New Password</label>
+          <input type="password" id="fcpNewPass" minlength="4" autocomplete="new-password" class="w-full px-4 py-3 rounded-xl bg-zinc-100 border border-zinc-200 focus:outline-none focus:border-brandOrange focus:bg-white transition-colors" placeholder="Enter new password (min 4 chars)" required>
+        </div>
+        <div>
+          <label for="fcpConfirmPass" class="block text-sm font-semibold text-zinc-700 mb-1.5">Confirm New Password</label>
+          <input type="password" id="fcpConfirmPass" minlength="4" autocomplete="new-password" class="w-full px-4 py-3 rounded-xl bg-zinc-100 border border-zinc-200 focus:outline-none focus:border-brandOrange focus:bg-white transition-colors" placeholder="Re-enter new password" required>
+        </div>
+        <div id="fcpError" class="text-brandOrange text-sm font-medium hidden"></div>
+        <button type="submit" id="fcpSubmitBtn" class="w-full py-3.5 rounded-xl bg-brandDark text-white font-bold text-base hover:bg-brandOrange transition-colors">
+          Update Password &amp; Continue
         </button>
       </form>
     </div>

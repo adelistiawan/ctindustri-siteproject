@@ -12,6 +12,10 @@ $options = [
 
 try {
     $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+    require_once __DIR__ . '/remember_helper.php';
+    if (!defined('SKIP_REMEMBER_RESTORE') && session_status() === PHP_SESSION_ACTIVE && !isset($_SESSION['username'])) {
+        restoreSessionFromRememberCookie($pdo);
+    }
 } catch (\PDOException $e) {
     echo json_encode(['success' => false, 'message' => 'Database connection failed']);
     exit;

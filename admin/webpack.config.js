@@ -35,6 +35,7 @@ const generateHTMLPlugins = () =>
       template: `./src/${filename}`,
       favicon: `./src/images/favicon.ico`,
       inject: "body",
+      hash: true,
     });
   });
 
