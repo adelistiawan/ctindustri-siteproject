@@ -850,6 +850,26 @@ pre[class*="language-"] {
   border-color: #FF4D2E !important;
   box-shadow: 0 0 0 3px rgba(255, 77, 46, 0.1) !important;
 }
+.form-input-cti-sm {
+  height: 34px !important;
+  border-radius: 0.5rem !important;
+  border: 1px solid #D1D5DB !important;
+  padding: 0.25rem 0.625rem !important;
+  background-color: #FFFFFF !important;
+  color: #1F2937 !important;
+  font-size: 0.75rem !important;
+  outline: none !important;
+  transition: all 0.2s ease-in-out;
+}
+.form-input-cti-sm:focus {
+  border-color: #FF4D2E !important;
+  box-shadow: 0 0 0 2px rgba(255, 77, 46, 0.12) !important;
+}
+.dark .form-input-cti-sm {
+  border-color: #374151 !important;
+  background-color: #111827 !important;
+  color: #F3F4F6 !important;
+}
 .dark .form-input-cti {
   border-color: #374151 !important;
   background-color: #111827 !important;
@@ -869,6 +889,99 @@ input[readonly].form-input-cti {
 }
 .dark input[readonly].form-input-cti {
   background-color: #1F2937 !important;
+}
+select.form-input-cti {
+  padding-right: 2.5rem !important;
+  text-overflow: ellipsis !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%236B7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 16px 16px;
+}
+.pur-credit-cb,
+.edit-pur-credit-cb {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 1.05rem !important;
+  height: 1.05rem !important;
+  border-radius: 9999px !important;
+  border: 1.5px solid #9CA3AF !important;
+  background-color: #FFFFFF !important;
+  display: inline-grid !important;
+  place-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease-in-out !important;
+  flex-shrink: 0 !important;
+}
+.pur-credit-cb::before,
+.edit-pur-credit-cb::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  transform: scale(0);
+  transition: transform 0.15s ease-in-out;
+  background-color: #FFFFFF;
+}
+.pur-credit-cb:checked,
+.edit-pur-credit-cb:checked {
+  border-color: #FF4D2E !important;
+  background-color: #FF4D2E !important;
+}
+.pur-credit-cb:checked::before,
+.edit-pur-credit-cb:checked::before {
+  transform: scale(1);
+}
+.dark .pur-credit-cb,
+.dark .edit-pur-credit-cb {
+  border-color: #4B5563 !important;
+  background-color: #111827 !important;
+}
+.dark .pur-credit-cb:checked,
+.dark .edit-pur-credit-cb:checked {
+  border-color: #FF4D2E !important;
+  background-color: #FF4D2E !important;
+}
+.dash-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2.5rem;
+  row-gap: 0.75rem;
+}
+.form-select-cti-sm {
+  height: 40px !important;
+  min-width: 190px;
+  border-radius: 0.5rem !important;
+  border: 1px solid #D1D5DB !important;
+  padding: 0.375rem 2.25rem 0.375rem 0.875rem !important;
+  background-color: #FFFFFF !important;
+  color: #1F2937 !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500;
+  outline: none !important;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%236B7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 14px 14px;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+.form-select-cti-sm:focus {
+  border-color: #FF4D2E !important;
+  box-shadow: 0 0 0 3px rgba(255, 77, 46, 0.1) !important;
+}
+.dark .form-select-cti-sm {
+  border-color: #374151 !important;
+  background-color: #111827 !important;
+  color: #F3F4F6 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%239CA3AF'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
 }
 input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
@@ -1178,7 +1291,7 @@ textarea.excel-input {
   font-size: 11px;
 }
 .do-info-col-ship {
-  width: 48.0%;
+  width: 44.5%;
   border-right: 1px solid #000000;
   padding: 8px 6px;
   display: flex;
@@ -1189,7 +1302,7 @@ textarea.excel-input {
   font-weight: 400;
 }
 .do-info-col-mid {
-  width: 22.0%;
+  width: 25.5%;
   border-right: 1px solid #000000;
   display: flex;
   flex-direction: column;
@@ -1199,10 +1312,15 @@ textarea.excel-input {
   display: flex;
   align-items: center;
   padding: 1px 4px;
-  height: 22px;
+  min-height: 22px;
+}
+.do-info-row .excel-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto;
 }
 .do-info-label {
-  width: 48px;
+  width: 34px;
   flex-shrink: 0;
 }
 .do-info-col-right {
@@ -1442,18 +1560,20 @@ textarea.excel-input {
 /* 6. Single Unified Print Media Block */
 @media print {
   @page {
-    size: var(--print-size, A4 portrait);
-    margin: 6mm;
+    margin: 5mm;
   }
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    box-sizing: border-box !important;
   }
   html,
   body {
     background-color: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
     overflow: visible !important;
   }
@@ -1471,8 +1591,11 @@ textarea.excel-input {
   .app-content,
   main,
   main > div,
+  main > div > .overflow-x-auto,
   #doForm,
-  #plForm {
+  #doForm > .overflow-x-auto,
+  #plForm,
+  #plForm > .overflow-x-auto {
     display: block !important;
     height: auto !important;
     overflow: visible !important;
@@ -1480,15 +1603,50 @@ textarea.excel-input {
     padding: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+    box-sizing: border-box !important;
   }
   .page-container {
     box-shadow: none !important;
     border: none !important;
-    margin: 0 auto !important;
-    padding: 4mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
     min-height: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+  }
+  .excel-doc,
+  .excel-doc * {
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+  }
+  .excel-doc input,
+  .excel-doc textarea {
+    min-width: 0 !important;
+  }
+  .do-bar-col-po span,
+  .do-truck-row span {
+    font-size: 9.5px !important;
+  }
+  .do-items-table th,
+  .pl-items-table th,
+  .pl-packing-table th {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+  .page-container table,
+  .do-blue-bar,
+  .do-info-grid,
+  .do-items-table,
+  .pl-items-table,
+  .pl-packing-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
   .excel-input:hover,
   .excel-input:focus {
@@ -1503,5 +1661,39 @@ textarea.excel-input {
   }
   .print-border-b-blue {
     border-bottom: 3px solid #244082 !important;
+  }
+  body.printing-po-report > *:not(#poProfitModal),
+  body.printing-po-report .app-shell {
+    display: none !important;
+  }
+  body.printing-po-report #poProfitModal {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    opacity: 1 !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.printing-po-report #poProfitModal > div {
+    max-width: 100% !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+  body.printing-po-report #poProfitSheet {
+    padding: 6mm !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  body.printing-po-report #poProfitSheet input {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    color: #111827 !important;
   }
 }

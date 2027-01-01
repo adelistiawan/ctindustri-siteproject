@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Status Update | Admin Dashboard</title>
+  </head>
+  <body
+    x-data="{ page: 'statusUpdate', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="darkMode = JSON.parse(localStorage.getItem('darkMode')); $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <include src="./partials/preloader.html"></include>
+    <div class="flex h-screen overflow-hidden">
+      <include src="./partials/sidebar.html"></include>
+      <div class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        <include src="./partials/overlay.html"></include>
+        <include src="./partials/header.html"></include>
+
+        <main>
+          <div class="mx-auto max-w-[1536px] p-4 md:p-6" x-data="{ activeTab: (['po','invoice','purchasing','investor'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'po') }">
+
+            <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 class="text-title-md2 font-bold text-black dark:text-white">Status Update</h2>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Pick a tab below and enter the document number to quickly update order statuses, supplier payments, delivery dates, or investor extensions.</p>
+              </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="mb-6 dash-tabs-bar border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
+              <button @click="activeTab = 'po'" :class="activeTab === 'po' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">PO Status</button>
+              <button @click="activeTab = 'invoice'" :class="activeTab === 'invoice' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Invoice Status</button>
+              <button @click="activeTab = 'purchasing'" :class="activeTab === 'purchasing' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchasing Payments &amp; Delivery</button>
+              <button @click="activeTab = 'investor'" :class="activeTab === 'investor' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Investor Status</button>
+            </div>
+
+            <!-- 1. UPDATE PO STATUS -->
+            <div x-show="activeTab === 'po'" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 p-5 sm:p-8">
+              <form id="suPoForm" class="space-y-6 max-w-2xl">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="mb-1.5 block text-sm font-bold text-brand-500">PO Number *</label>
+                    <input type="text" id="suPoNumber" list="suPoDatalist" required class="form-input-cti w-full" placeholder="e.g. 3001708391" />
+                    <datalist id="suPoDatalist"></datalist>
+                  </div>
+                  <div>
+                    <label class="mb-1.5 block text-sm font-bold text-brand-500">PO Item *</label>
+                    <input type="text" id="suPoItem" required class="form-input-cti w-full" placeholder="e.g. 10" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button type="button" id="suPoLookupBtn" class="rounded-lg border border-brand-500 bg-brand-50 px-4 py-2 text-xs font-bold text-brand-600 hover:bg-brand-100">Check Existing Record</button>
+                </div>
+                <div id="suPoPreview" class="hidden rounded-xl border border-gray-200 bg-gray-50 p-4 text-xs dark:border-gray-700 dark:bg-gray-800/50 space-y-1"></div>
+                <div class="max-w-[280px]">
+                  <label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">New Status *</label>
+                  <select id="suPoStatus" required class="form-input-cti w-full bg-white dark:bg-gray-900"><option value="">Select Status</option></select>
+                </div>
+                <div class="pt-4 border-t border-gray-100 dark:border-gray-800">
+                  <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Update PO Status</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 2. UPDATE INVOICE STATUS -->
+            <div x-show="activeTab === 'invoice'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 p-5 sm:p-8">
+              <form id="suInvForm" class="space-y-6 max-w-2xl">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="mb-1.5 block text-sm font-bold text-brand-500">Invoice Number *</label>
+                    <input type="text" id="suInvNumber" list="suInvDatalist" required class="form-input-cti w-full" placeholder="e.g. 0310032348126933" />
+                    <datalist id="suInvDatalist"></datalist>
+                  </div>
+                  <div>
+                    <label class="mb-1.5 block text-sm font-bold text-brand-500">Invoice Order Item *</label>
+                    <input type="text" id="suInvItem" required class="form-input-cti w-full" placeholder="e.g. 10" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button type="button" id="suInvLookupBtn" class="rounded-lg border border-brand-500 bg-brand-50 px-4 py-2 text-xs font-bold text-brand-600 hover:bg-brand-100">Check Existing Invoice</button>
+                </div>
+                <div id="suInvPreview" class="hidden rounded-xl border border-gray-200 bg-gray-50 p-4 text-xs dark:border-gray-700 dark:bg-gray-800/50 space-y-1"></div>
+                <div class="max-w-[280px]">
+                  <label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">New Status *</label>
+                  <select id="suInvStatus" required class="form-input-cti w-full bg-white dark:bg-gray-900"><option value="">Select Status</option></select>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 space-y-3">
+                  <div class="text-xs font-bold text-gray-800 dark:text-white uppercase">Company Credit Auto-Update (When Invoice is Paid)</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Update Credit?</label>
+                      <select id="suInvAutoCredit" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                        <option value="no" selected>No</option>
+                        <option value="yes">Yes (When Paid)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Credit Category</label>
+                      <select id="suInvCreditCategory" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                        <option value="SCF">SCF</option>
+                        <option value="Plafond">Plafond</option>
+                        <option value="Rekening Koran">Rekening Koran</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Effect</label>
+                      <select id="suInvCreditDirection" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                        <option value="release" selected>Restore (+ Available)</option>
+                        <option value="deduct">Deduct (- Available)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="pt-4 border-t border-gray-100 dark:border-gray-800">
+                  <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Update Invoice Status</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 3. UPDATE PURCHASING DATA PAYMENT & STATUS -->
+            <div x-show="activeTab === 'purchasing'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 p-5 sm:p-8">
+              <form id="suPurForm" class="space-y-6 max-w-2xl">
+                <input type="hidden" id="suPurId" value="" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="mb-1.5 block text-sm font-bold text-brand-500">PO Number *</label>
+                    <input type="text" id="suPurPoNumber" list="suPoDatalist" required class="form-input-cti w-full" placeholder="e.g. 3001708391" />
+                  </div>
+                  <div>
+                    <label class="mb-1.5 block text-sm font-bold text-brand-500">PO Item Number *</label>
+                    <input type="text" id="suPurOrderItem" required class="form-input-cti w-full" placeholder="e.g. 10" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button type="button" id="suPurLookupBtn" class="rounded-lg border border-brand-500 bg-brand-50 px-4 py-2 text-xs font-bold text-brand-600 hover:bg-brand-100">Check Existing Purchasing Data</button>
+                </div>
+                <div id="suPurPreview" class="hidden rounded-xl border border-gray-200 bg-gray-50 p-4 text-xs dark:border-gray-700 dark:bg-gray-800/50 space-y-1"></div>
+
+                <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-700 space-y-4">
+                  <div class="text-xs font-bold text-gray-800 dark:text-white uppercase">Payment Nominal Update</div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" id="suPurBtnDp50" class="px-3 py-1.5 rounded-lg border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-100 text-xs font-bold">DP 50%</button>
+                    <button type="button" id="suPurBtnFull100" class="px-3 py-1.5 rounded-lg border border-green-300 bg-green-50 text-green-700 hover:bg-green-100 text-xs font-bold">100% Full Payment</button>
+                    <button type="button" id="suPurBtnRemaining" class="px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold">Pay Remaining Balance</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="mb-1 block text-xs font-bold text-gray-700 dark:text-gray-300">Payment Update Mode</label>
+                      <select id="suPurPayMode" class="form-input-cti w-full bg-white dark:bg-gray-900">
+                        <option value="add">Add this payment on top of current total (+)</option>
+                        <option value="replace">Replace the entire amount with new amount</option>
+                      </select>
+                      <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">Choose <strong>Add</strong> for incremental transfers (e.g. 50% DP + 50% balance) or <strong>Replace</strong> to overwrite the total paid amount.</p>
+                    </div>
+                    <div>
+                      <label class="mb-1 block text-xs font-bold text-gray-700 dark:text-gray-300">Payment Nominal</label>
+                      <input type="text" inputmode="decimal" id="suPurPayNominal" class="form-input-cti w-full format-num" placeholder="0" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Date Finished (Optional)</label>
+                      <input type="text" id="suPurDateFinished" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div>
+                      <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Actual Finished Date (Optional)</label>
+                      <input type="text" id="suPurActualFinished" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" />
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-gray-100 dark:border-gray-800 space-y-2">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Transfer Receipt (Optional — linked to this PO - Item)</label>
+                    <input type="file" id="suPurProofFile" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" class="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100" />
+                    <p class="text-[11px] text-gray-500">Supports multiple uploads (e.g. 50% DP receipt + 50% completion receipt).</p>
+                    <div id="suPurProofList" class="text-xs space-y-1"></div>
+                  </div>
+                </div>
+
+                <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/40 space-y-3">
+                  <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                    <input type="checkbox" id="suPurAlreadyTransferred" value="1" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500" />
+                    <span class="text-sm font-bold text-gray-800 dark:text-white">Already Transferred Payment</span>
+                  </label>
+                  <p id="suPurTransferHint" class="text-[11px] text-gray-500 dark:text-gray-400">Leave unchecked if payment has not been transferred (will not auto-post to Outflow Cash, or removes linked auto Outflow Cash if unchecked).</p>
+                  <div id="suPurCreditFacilityBox" class="hidden pt-3 border-t border-gray-200 dark:border-gray-700 space-y-3">
+                    <div>
+                      <div class="text-xs font-bold text-gray-700 dark:text-gray-200 mb-2">Funding Source (Prevents Credit Double-Counting):</div>
+                      <div class="flex flex-col sm:flex-row gap-3">
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                          <input type="radio" name="suPurFundingSource" id="suPurFundCashPool" value="CASH_POOL" class="su-pur-credit-cb" checked />
+                          <span>Cash Pool (Paid Invoices / Inflow Cash &rarr; Regular Outflow)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                          <input type="radio" name="suPurFundingSource" id="suPurFundDirectLoan" value="DIRECT_LOAN" class="su-pur-credit-cb" />
+                          <span>Direct Loan (Utilize SCF / Plafond / RK directly)</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div id="suPurDirectLoanFacilities" class="hidden pt-2 border-t border-gray-200/70 dark:border-gray-700 space-y-2">
+                      <div class="text-xs font-semibold text-gray-700 dark:text-gray-300">Select Credit Facility Utilized * <span class="font-normal text-gray-500">(posts Bank Loan Used outflow &amp; increases Used Credit)</span></div>
+                      <div class="flex flex-wrap items-center gap-4">
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                          <input type="checkbox" name="suPurCreditCategory" value="Plafond" class="su-pur-credit-cb" />
+                          <span>Plafond</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                          <input type="checkbox" name="suPurCreditCategory" value="SCF" class="su-pur-credit-cb" />
+                          <span>SCF</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200">
+                          <input type="checkbox" name="suPurCreditCategory" value="Rekening Koran" class="su-pur-credit-cb" />
+                          <span>Rekening Koran</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pt-4 border-t border-gray-100 dark:border-gray-800">
+                  <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Save Purchasing Payments &amp; Delivery</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 4. UPDATE INVESTOR STATUS -->
+            <div x-show="activeTab === 'investor'" style="display: none;" x-transition class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 p-5 sm:p-8">
+              <form id="suInvestorForm" class="space-y-6 max-w-2xl">
+                <input type="hidden" id="suInvstId" value="" />
+                <div>
+                  <label class="mb-1.5 block text-sm font-bold text-brand-500">No Saham/Register *</label>
+                  <input type="text" id="suInvstReg" list="suInvstDatalist" required class="form-input-cti w-full" placeholder="e.g. INV-REG-001" />
+                  <datalist id="suInvstDatalist"></datalist>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button type="button" id="suInvstLookupBtn" class="rounded-lg border border-brand-500 bg-brand-50 px-4 py-2 text-xs font-bold text-brand-600 hover:bg-brand-100">Check Investor Record</button>
+                </div>
+                <div id="suInvstPreview" class="hidden rounded-xl border border-gray-200 bg-gray-50 p-4 text-xs dark:border-gray-700 dark:bg-gray-800/50 space-y-1"></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="mb-1.5 block text-sm font-bold text-gray-800 dark:text-white">New Status pengembalian *</label>
+                    <select id="suInvstStatus" required class="form-input-cti w-full bg-white dark:bg-gray-900"><option value="">Select Status</option></select>
+                  </div>
+                  <div>
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Tanggal Transfer (Optional)</label>
+                    <input type="text" id="suInvstTransferDate" class="form-input-cti w-full cti-datepicker" placeholder="DD/MM/YYYY" />
+                  </div>
+                </div>
+                <div id="suInvstExtendBox" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-700/40 dark:bg-amber-900/20 space-y-3">
+                  <div class="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase">Extend / Rollover Details (Auto-Duplicates Existing Investor Data)</div>
+                  <p class="text-[11px] text-amber-700 dark:text-amber-200/90">When submitted, this record will be marked with the selected Extend status and a new investor record will be automatically created with all details copied and updated to the new register number and maturity date below.</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="mb-1 block text-xs font-bold text-amber-900 dark:text-amber-200">New No Saham/Register *</label>
+                      <input type="text" id="suInvstNewReg" class="form-input-cti w-full bg-white dark:bg-gray-900" placeholder="e.g. INV-REG-002-EXT" />
+                    </div>
+                    <div>
+                      <label class="mb-1 block text-xs font-bold text-amber-900 dark:text-amber-200">New Tanggal Pelunasan *</label>
+                      <input type="text" id="suInvstNewPelunasan" class="form-input-cti w-full cti-datepicker bg-white dark:bg-gray-900" placeholder="DD/MM/YYYY" />
+                    </div>
+                  </div>
+                </div>
+                <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-700 space-y-2">
+                  <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Transfer Receipt (Optional — linked to this No Saham/Register)</label>
+                  <input type="file" id="suInvstProofFile" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" class="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100" />
+                  <div id="suInvstProofList" class="text-xs space-y-1"></div>
+                </div>
+                <div class="pt-4 border-t border-gray-100 dark:border-gray-800">
+                  <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-6 py-2.5 text-sm font-medium text-white transition-colors">Update Investor Status</button>
+                </div>
+              </form>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-sm w-full shadow-xl transform scale-95 transition-transform duration-300 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/20 mb-4">
+            <svg class="h-6 w-6 text-green-600 dark:text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Success!</h3>
+        <p id="successModalMessage" class="text-gray-500 dark:text-gray-400 mb-6 text-sm"></p>
+        <button id="btnSuccessOk" class="w-full px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 transition-colors">OK</button>
+      </div>
+    </div>
+
+    <!-- Friendly Feedback Modal -->
+    <div id="importResultModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-lg w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 flex items-center gap-3">
+          <div id="importResultIcon" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600"></div>
+          <div>
+            <h3 id="importResultTitle" class="text-lg font-bold text-gray-900 dark:text-white">Notice</h3>
+            <p id="importResultSubtitle" class="text-xs text-gray-500 dark:text-gray-400"></p>
+          </div>
+        </div>
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto space-y-4 text-sm text-gray-700 dark:text-gray-300">
+          <p id="importResultMessage" class="leading-relaxed font-medium"></p>
+          <div id="importResultDetailsBox" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-700/40 dark:bg-amber-900/20">
+            <p id="importResultDetailsHeading" class="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300 mb-2">Details</p>
+            <ul id="importResultDetailsList" class="list-disc pl-5 space-y-1 text-xs text-amber-900 dark:text-amber-200"></ul>
+          </div>
+          <p id="importResultTip" class="hidden text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/60 p-3 rounded-lg border border-gray-200 dark:border-gray-700"></p>
+        </div>
+        <div class="p-5 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('importResultModal')" class="px-6 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm transition-colors">OK</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

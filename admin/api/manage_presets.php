@@ -12,7 +12,7 @@ if ($action === 'get') {
         $stmt->execute([$username]);
         $rows = $stmt->fetchAll();
 
-        $presets = ['po' => [], 'invoice' => [], 'purchasing' => []];
+        $presets = ['po' => [], 'invoice' => [], 'purchasing' => [], 'investor' => [], 'expenses' => []];
         foreach ($rows as $r) {
             $presets[$r['table_type']][$r['preset_name']] = json_decode($r['columns_json'], true);
         }

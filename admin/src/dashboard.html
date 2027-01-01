@@ -19,21 +19,32 @@
         <include src="./partials/header.html" />
 
         <main>
-          <div class="mx-auto max-w-[1536px] p-4 md:p-6">
+          <div class="mx-auto max-w-[1536px] p-4 md:p-6" x-data="{ activeDashTab: (['overview','credit','purchasing','investor'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'overview') }">
             
-            <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 class="text-title-md2 font-bold text-black dark:text-white">Dashboard Overview</h2>
             </div>
 
-            <!-- Dashboard Metric Cards (Now 2 columns on desktop) -->
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 2xl:gap-7.5 mb-6">
+            <!-- Dashboard Category Tabs -->
+            <div class="mb-6 dash-tabs-bar border-b border-gray-200 dark:border-gray-800">
+              <button type="button" @click="activeDashTab = 'overview'; setTimeout(() => { if (window.renderMonthlySalesChart) window.renderMonthlySalesChart(); }, 60)" :class="activeDashTab === 'overview' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1.5 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Overview</button>
+              <button type="button" @click="activeDashTab = 'credit'" :class="activeDashTab === 'credit' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1.5 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Balance &amp; Credit Overview</button>
+              <button type="button" @click="activeDashTab = 'purchasing'" :class="activeDashTab === 'purchasing' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1.5 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Purchasing &amp; Delivery Overview</button>
+              <button type="button" @click="activeDashTab = 'investor'" :class="activeDashTab === 'investor' ? 'border-brand-500 text-brand-500' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'" class="px-1.5 pb-3 border-b-2 font-semibold text-sm transition-colors whitespace-nowrap">Investor Overview</button>
+            </div>
+
+            <!-- ======================== 1. OVERVIEW TAB ======================== -->
+            <div x-show="activeDashTab === 'overview'" x-transition class="space-y-6">
+
+            <!-- Dashboard Metric Cards (2 columns on desktop) -->
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 2xl:gap-7.5">
               
               <!-- PO Metric -->
-              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+              <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex justify-between items-center">
                   <div class="flex-1 pr-4 min-w-0">
                     <span class="text-sm font-medium text-gray-500 block mb-1">Total Purchase Orders</span>
-                    <h4 class="text-3xl sm:text-4xl font-bold text-black dark:text-white truncate" id="metric-po-value">Rp 0</h4>
+                    <h4 class="text-2xl sm:text-3xl xl:text-4xl font-bold text-black dark:text-white truncate" id="metric-po-value">Rp 0</h4>
                   </div>
                   <div class="flex shrink-0 h-14 w-14 items-center justify-center rounded-full bg-blue-50 dark:bg-blue-900/20">
                     <svg class="fill-blue-500" width="28" height="28" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 3H5C3.89543 3 3 3.89543 3 5V19C3 20.1046 3.89543 21 5 21H19C20.1046 21 21 20.1046 21 19V5C21 3.89543 20.1046 3 19 3ZM19 19H5V5H19V19ZM17 15H7V17H17V15ZM17 11H7V13H17V11ZM17 7H7V9H17V7Z"/></svg>
@@ -42,11 +53,11 @@
               </div>
 
               <!-- Invoice Metric -->
-              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+              <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex justify-between items-center">
                   <div class="flex-1 pr-4 min-w-0">
                     <span class="text-sm font-medium text-gray-500 block mb-1">Total Invoiced</span>
-                    <h4 class="text-3xl sm:text-4xl font-bold text-black dark:text-white truncate" id="metric-invoice-value">Rp 0</h4>
+                    <h4 class="text-2xl sm:text-3xl xl:text-4xl font-bold text-black dark:text-white truncate" id="metric-invoice-value">Rp 0</h4>
                   </div>
                   <div class="flex shrink-0 h-14 w-14 items-center justify-center rounded-full bg-green-50 dark:bg-green-900/20">
                     <svg class="fill-green-500" width="28" height="28" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20ZM13 7H11V11H7V13H11V17H13V13H17V11H13V7Z"/></svg>
@@ -55,11 +66,11 @@
               </div>
 
               <!-- Pending Approvals Metric -->
-              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+              <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex justify-between items-center">
                   <div class="flex-1 pr-4 min-w-0">
                     <span class="text-sm font-medium text-gray-500 block mb-1">Pending PO Approvals</span>
-                    <h4 class="text-3xl sm:text-4xl font-bold text-black dark:text-white truncate" id="metric-active-pos">0</h4>
+                    <h4 class="text-2xl sm:text-3xl xl:text-4xl font-bold text-black dark:text-white truncate" id="metric-active-pos">0</h4>
                   </div>
                   <div class="flex shrink-0 h-14 w-14 items-center justify-center rounded-full bg-orange-50 dark:bg-orange-900/20">
                     <svg class="fill-orange-500" width="28" height="28" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20ZM13 7H11V13.4142L15.2929 17.7071L16.7071 16.2929L13 12.5858V7Z"/></svg>
@@ -68,11 +79,11 @@
               </div>
 
               <!-- Unpaid Invoices Metric -->
-              <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+              <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex justify-between items-center">
                   <div class="flex-1 pr-4 min-w-0">
                     <span class="text-sm font-medium text-gray-500 block mb-1">Unpaid Invoices</span>
-                    <h4 class="text-3xl sm:text-4xl font-bold text-black dark:text-white truncate" id="metric-unpaid-invoices">0</h4>
+                    <h4 class="text-2xl sm:text-3xl xl:text-4xl font-bold text-black dark:text-white truncate" id="metric-unpaid-invoices">0</h4>
                   </div>
                   <div class="flex shrink-0 h-14 w-14 items-center justify-center rounded-full bg-red-50 dark:bg-red-900/20">
                     <svg class="fill-red-500" width="28" height="28" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20ZM11 7H13V13H11V7ZM11 15H13V17H11V15Z"/></svg>
@@ -82,51 +93,54 @@
 
             </div>
 
-            <!-- Purchasing Delivery Reminders -->
-            <div id="purchasingAlertsSection" class="mb-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
-              <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <!-- Monthly Sales Chart -->
+            <div id="monthlyInvoicesChartSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Purchasing Delivery Reminders</h3>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">Visual summary of items within 3 days before Delivery Date and overdue deliveries.</p>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Monthly Sales</h3>
+                  <p id="monthlySalesSubtitle" class="text-xs text-gray-500 dark:text-gray-400">Monthly sales value from invoices for the current year.</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span id="badge-pur-due-soon" class="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 px-3 py-1">Due &le; 3 Days: 0</span>
-                  <span id="badge-pur-overdue" class="inline-flex items-center gap-1 rounded-full bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300 px-3 py-1">Overdue: 0</span>
-                  <a href="data-tables.html" class="ml-1 text-brand-500 hover:text-brand-600 font-semibold">Update Data &rarr;</a>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                  <span id="monthlySalesSummaryVal" class="text-xs font-bold text-gray-800 dark:text-gray-200">Total: Rp 0</span>
+                  <select id="filter-monthly-sales-month" class="form-select-cti-sm">
+                    <option value="all" selected>All Months</option>
+                    <option value="1">January</option>
+                    <option value="2">February</option>
+                    <option value="3">March</option>
+                    <option value="4">April</option>
+                    <option value="5">May</option>
+                    <option value="6">June</option>
+                    <option value="7">July</option>
+                    <option value="8">August</option>
+                    <option value="9">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                  </select>
                 </div>
               </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400">
-                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-700 dark:text-gray-300">
-                    <tr>
-                      <th class="px-5 py-3 font-semibold">PO Number</th>
-                      <th class="px-5 py-3 font-semibold">PO Item</th>
-                      <th class="px-5 py-3 font-semibold">Material</th>
-                      <th class="px-5 py-3 font-semibold">Part Number</th>
-                      <th class="px-5 py-3 font-semibold">Material Description</th>
-                      <th class="px-5 py-3 font-semibold text-right">Payment Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody id="purchasing-alerts-tbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
-                </table>
+              <div class="p-4 sm:p-5">
+                <div class="relative w-full" style="height: 290px;">
+                  <canvas id="monthlySalesCanvas"></canvas>
+                </div>
               </div>
             </div>
 
             <!-- Recent Transactions Table -->
             <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
-              <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+              <div class="px-4 sm:px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-wrap justify-between items-center gap-2">
                 <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Recent Transactions</h3>
                 <a href="data-tables.html" class="text-sm font-medium text-brand-500 hover:text-brand-600">View All Data &rarr;</a>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400">
-                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 whitespace-nowrap">
                     <tr>
-                      <th class="px-5 py-4 font-medium">Type</th>
-                      <th class="px-5 py-4 font-medium">Document Number</th>
-                      <th class="px-5 py-4 font-medium">Date</th>
-                      <th class="px-5 py-4 font-medium">Status</th>
-                      <th class="px-5 py-4 font-medium text-right">Amount</th>
+                      <th class="px-3 sm:px-5 py-4 font-medium">Type</th>
+                      <th class="px-3 sm:px-5 py-4 font-medium">Document Number</th>
+                      <th class="px-3 sm:px-5 py-4 font-medium">Date</th>
+                      <th class="px-3 sm:px-5 py-4 font-medium">Status</th>
+                      <th class="px-3 sm:px-5 py-4 font-medium text-right">Amount</th>
                     </tr>
                   </thead>
                   <tbody id="recent-transactions-tbody"></tbody>
@@ -134,8 +148,483 @@
               </div>
             </div>
 
+            </div>
+            <!-- ======================== OVERVIEW TAB END ======================== -->
+
+            <!-- ======================== 2. CREDIT & BALANCE STATUS TAB ======================== -->
+            <div x-show="activeDashTab === 'credit'" style="display: none;" x-transition class="space-y-6">
+
+            <!-- 2A. Company Credit Status (Top) -->
+            <div id="creditStatusSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Company Credit Status</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Credit Facility Limits, Used Balances, and Current Available Balances across SCF, Plafond, and Rekening Koran.</p>
+                </div>
+                <a href="data-tables.html?tab=credit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition-colors shrink-0">
+                  Update Credit Balance &rarr;
+                </a>
+              </div>
+
+              <!-- Overall Total Summary -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-6 bg-gray-50/70 dark:bg-gray-800/30">
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4">
+                  <span class="text-xs font-semibold uppercase text-gray-500 block mb-1">Total Credit Limit (All)</span>
+                  <div id="credit-total-limit" class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">Rp 8.500.000.000</div>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4">
+                  <span class="text-xs font-semibold uppercase text-orange-600 dark:text-orange-400 block mb-1">Total Used Credit</span>
+                  <div id="credit-total-used" class="text-xl sm:text-2xl font-bold text-orange-600 dark:text-orange-400 truncate">Rp 0</div>
+                </div>
+                <div class="rounded-xl border border-brand-200 bg-brand-50/40 dark:border-brand-500/30 dark:bg-brand-500/10 p-4">
+                  <span class="text-xs font-semibold uppercase text-brand-600 dark:text-brand-400 block mb-1">Current Available Balance</span>
+                  <div id="credit-total-available" class="text-xl sm:text-2xl font-bold text-brand-600 dark:text-brand-400 truncate">Rp 8.500.000.000</div>
+                </div>
+              </div>
+
+              <!-- Per-Category Breakdown -->
+              <div id="creditCategoryCards" class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 sm:p-6"></div>
+            </div>
+
+            <!-- 2B. Real Ending Balance (Saldo Akhir Perusahaan) -->
+            <div id="realEndingBalanceSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Real Ending Balance (Saldo Akhir Perusahaan)</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Actual cash position: Total Cash In (Paid Invoices + Inflow Cash) minus Total Deductions (Outflow Cash records only).</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400 px-3 py-1 text-xs font-bold shrink-0">Paid + Inflow Cash</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-6 bg-gray-50/70 dark:bg-gray-800/30">
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4">
+                  <span class="text-xs font-semibold uppercase text-green-600 dark:text-green-400 block mb-1">Total Cash In (+)</span>
+                  <div id="real-eb-in" class="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400 truncate">Rp 0</div>
+                  <div id="real-eb-in-sub" class="text-[11px] text-gray-500 mt-1 leading-relaxed">Paid Invoices: Rp 0<br>Inflow Cash: Rp 0</div>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4">
+                  <span class="text-xs font-semibold uppercase text-red-600 dark:text-red-400 block mb-1">Total Deductions (-)</span>
+                  <div id="real-eb-out" class="text-xl sm:text-2xl font-bold text-red-600 dark:text-red-400 truncate">Rp 0</div>
+                </div>
+                <div class="rounded-xl border border-brand-200 bg-brand-50/40 dark:border-brand-500/30 dark:bg-brand-500/10 p-4">
+                  <span class="text-xs font-semibold uppercase text-gray-600 dark:text-gray-300 block mb-1">Real Ending Balance (=)</span>
+                  <div id="real-eb-net" class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">Rp 0</div>
+                  <div id="real-eb-sub" class="text-[11px] text-gray-500 mt-1 truncate"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2C. Forecasting Ending Balance -->
+            <div id="forecastEndingBalanceSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Forecasting Ending Balance</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Projected ending balance adding unpaid/overdue receivables expected to be paid within the selected future window.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                  <select id="filter-forecast-days" class="form-select-cti-sm">
+                    <option value="all" selected>All Days (All Unpaid)</option>
+                    <option value="7">Next 7 Days + Overdue</option>
+                    <option value="31">Next 31 Days + Overdue</option>
+                    <option value="90">Next 90 Days + Overdue</option>
+                    <option value="365">Next 365 Days + Overdue</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-6 bg-gray-50/70 dark:bg-gray-800/30">
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4">
+                  <span class="text-xs font-semibold uppercase text-green-600 dark:text-green-400 block mb-1">Paid + Unpaid Receivables (+)</span>
+                  <div id="fc-eb-in" class="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400 truncate">Rp 0</div>
+                  <div id="fc-eb-in-sub" class="text-[11px] text-gray-500 mt-1 leading-relaxed">Paid: Rp 0<br>Unpaid (All Days): Rp 0</div>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4">
+                  <span class="text-xs font-semibold uppercase text-red-600 dark:text-red-400 block mb-1">Total Deductions (-)</span>
+                  <div id="fc-eb-out" class="text-xl sm:text-2xl font-bold text-red-600 dark:text-red-400 truncate">Rp 0</div>
+                </div>
+                <div class="rounded-xl border border-brand-200 bg-brand-50/40 dark:border-brand-500/30 dark:bg-brand-500/10 p-4">
+                  <span class="text-xs font-semibold uppercase text-brand-600 dark:text-brand-400 block mb-1">Forecasting Ending Balance (=)</span>
+                  <div id="fc-eb-net" class="text-xl sm:text-2xl font-bold text-brand-600 dark:text-brand-400 truncate">Rp 0</div>
+                  <div id="fc-eb-sub" class="text-[11px] text-gray-500 mt-1 truncate"></div>
+                </div>
+              </div>
+
+              <div class="px-4 sm:px-6 py-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <p id="fc-eb-footer-info" class="text-xs font-medium text-gray-600 dark:text-gray-300">Showing all unpaid &amp; overdue invoices.</p>
+                <a id="btnViewForecastInvoices" href="data-tables.html?tab=invoice&amp;forecastDays=all" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition-colors shrink-0">
+                  View Matching Unpaid &amp; Overdue Invoices &rarr;
+                </a>
+              </div>
+            </div>
+
+            </div>
+            <!-- ======================== CREDIT & BALANCE STATUS TAB END ======================== -->
+
+            <!-- ======================== 2. PURCHASING TAB ======================== -->
+            <div x-show="activeDashTab === 'purchasing'" style="display: none;" x-transition x-data="{ activePurSubTab: 'payment' }" class="space-y-6">
+
+            <!-- Clickable Purchasing Sub-View Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <button type="button" @click="activePurSubTab = 'payment'" :class="activePurSubTab === 'payment' ? 'border-brand-500 ring-1 ring-brand-500/20' : 'border-gray-200 dark:border-gray-800 hover:border-gray-300'" class="text-left rounded-2xl border bg-white p-4 shadow-sm dark:bg-gray-900 transition-all">
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500 block mb-2">Purchasing Payment Monitor</span>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <span id="badge-pur-due-soon" class="inline-flex items-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 px-2.5 py-0.5">Due &le; 3 Days: 0</span>
+                  <span id="badge-pur-overdue" class="inline-flex items-center rounded-full bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300 px-2.5 py-0.5">Overdue: 0</span>
+                </div>
+              </button>
+
+              <button type="button" @click="activePurSubTab = 'delivery'" :class="activePurSubTab === 'delivery' ? 'border-brand-500 ring-1 ring-brand-500/20' : 'border-gray-200 dark:border-gray-800 hover:border-gray-300'" class="text-left rounded-2xl border bg-white p-4 shadow-sm dark:bg-gray-900 transition-all">
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500 block mb-2">Delivery Monitor</span>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <span id="badge-del-due-7d" class="inline-flex items-center rounded-full bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300 px-2.5 py-0.5">Due &le; 7 Days: 0</span>
+                  <span id="badge-del-overdue" class="inline-flex items-center rounded-full bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300 px-2.5 py-0.5">Overdue: 0</span>
+                </div>
+              </button>
+
+              <button type="button" @click="activePurSubTab = 'ariba'" :class="activePurSubTab === 'ariba' ? 'border-brand-500 ring-1 ring-brand-500/20' : 'border-gray-200 dark:border-gray-800 hover:border-gray-300'" class="text-left rounded-2xl border bg-white p-4 shadow-sm dark:bg-gray-900 transition-all">
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500 block mb-2">ARIBA Lead Time Monitor</span>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <span id="badge-ariba-ontime" class="inline-flex items-center rounded-full bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400 px-2.5 py-0.5">On Time / Track: 0</span>
+                  <span id="badge-ariba-late" class="inline-flex items-center rounded-full bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400 px-2.5 py-0.5">Delayed / At Risk: 0</span>
+                </div>
+              </button>
+
+              <button type="button" @click="activePurSubTab = 'period'" :class="activePurSubTab === 'period' ? 'border-brand-500 ring-1 ring-brand-500/20' : 'border-gray-200 dark:border-gray-800 hover:border-gray-300'" class="text-left rounded-2xl border bg-white p-4 shadow-sm dark:bg-gray-900 transition-all">
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500 block mb-1">Weekly &amp; Monthly Purchasing</span>
+                <div id="pur-card-tm-val" class="text-lg font-bold text-gray-900 dark:text-white truncate">Rp 0</div>
+              </button>
+            </div>
+
+            <!-- 2A. Purchasing Payment Monitor -->
+            <div x-show="activePurSubTab === 'payment'" id="purchasingAlertsSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Purchasing Payment Monitor</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Tracks down payments (DP) and unpaid balances by Date Finished.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                  <select id="filter-pur-payment" class="form-select-cti-sm">
+                    <option value="all">All Status</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="due_3" selected>Due &le; 3 Days &amp; Overdue</option>
+                    <option value="due_7">Due &le; 7 Days</option>
+                    <option value="due_30">Due &le; 30 Days</option>
+                    <option value="ago_31">31 Days Ago</option>
+                    <option value="ago_90">90 Days Ago</option>
+                    <option value="ago_365">365 Days Ago</option>
+                  </select>
+                  <a href="status-update.html?tab=purchasing" class="text-xs font-semibold text-brand-500 hover:text-brand-600 whitespace-nowrap">Update Payment &rarr;</a>
+                </div>
+              </div>
+              <div class="overflow-x-auto lg:overflow-x-visible">
+                <table class="w-full table-auto text-left text-xs text-gray-500 dark:text-gray-400">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-[11px] uppercase text-gray-700 dark:text-gray-300 leading-tight">
+                    <tr>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">PO Number</th>
+                      <th class="px-2 py-2.5 font-semibold text-center">Item</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Target Date</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Material No</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Part No</th>
+                      <th class="px-2.5 py-2.5 font-semibold min-w-[150px]">Material Description</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Unit Price</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Total Price</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Total Fee</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Payment Settled</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Total Need to be Paid</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Remaining Due</th>
+                    </tr>
+                  </thead>
+                  <tbody id="purchasing-alerts-tbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2B. Delivery Monitor -->
+            <div x-show="activePurSubTab === 'delivery'" style="display: none;" id="deliveryAlertsSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Delivery Monitor</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Tracks undelivered purchasing orders (Actual Finished still empty).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                  <select id="filter-del-monitor" class="form-select-cti-sm">
+                    <option value="all">All Status</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="due_3">Due &le; 3 Days</option>
+                    <option value="due_7" selected>Due &le; 7 Days &amp; Overdue</option>
+                    <option value="due_30">Due &le; 30 Days</option>
+                    <option value="ago_31">31 Days Ago</option>
+                    <option value="ago_90">90 Days Ago</option>
+                    <option value="ago_365">365 Days Ago</option>
+                  </select>
+                  <a href="status-update.html?tab=purchasing" class="text-xs font-semibold text-brand-500 hover:text-brand-600 whitespace-nowrap">Update Delivery &rarr;</a>
+                </div>
+              </div>
+              <div class="overflow-x-auto lg:overflow-x-visible">
+                <table class="w-full table-auto text-left text-xs text-gray-500 dark:text-gray-400">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-[11px] uppercase text-gray-700 dark:text-gray-300 leading-tight">
+                    <tr>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">PO Number</th>
+                      <th class="px-2 py-2.5 font-semibold text-center">Item</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Target Date</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Material No</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Part No</th>
+                      <th class="px-2.5 py-2.5 font-semibold min-w-[160px]">Material Description</th>
+                      <th class="px-2 py-2.5 font-semibold text-center">Qty</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Manufacture / Delivered To</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Delivery Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="delivery-alerts-tbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2C. ARIBA Lead Time Monitor -->
+            <div x-show="activePurSubTab === 'ariba'" style="display: none;" id="aribaComparisonSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">ARIBA Lead Time Monitor</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Compares PO Confirmed Date in ARIBA against Purchasing Date Finished &amp; Actual Finished.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                  <span id="badge-ariba-total" class="text-xs font-semibold text-gray-500">Tracked: 0</span>
+                  <span id="badge-ariba-noplan" class="text-xs font-semibold text-amber-600 dark:text-amber-400">No Plan Yet: 0</span>
+                  <select id="filter-ariba-monitor" class="form-select-cti-sm">
+                    <option value="all" selected>All Status</option>
+                    <option value="overdue">Overdue vs ARIBA</option>
+                    <option value="delayed">Delayed / Schedule Risk</option>
+                    <option value="ontime">On Time / On Track</option>
+                    <option value="no_plan">No Plan Yet</option>
+                    <option value="due_3">Due &le; 3 Days</option>
+                    <option value="due_7">Due &le; 7 Days</option>
+                    <option value="due_30">Due &le; 30 Days</option>
+                    <option value="ago_31">31 Days Ago</option>
+                    <option value="ago_90">90 Days Ago</option>
+                    <option value="ago_365">365 Days Ago</option>
+                  </select>
+                  <a href="status-update.html?tab=purchasing" class="text-xs font-semibold text-brand-500 hover:text-brand-600 whitespace-nowrap">Update Purchasing &rarr;</a>
+                </div>
+              </div>
+              <div class="overflow-x-auto lg:overflow-x-visible">
+                <table class="w-full table-auto text-left text-xs text-gray-500 dark:text-gray-400">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-[11px] uppercase text-gray-700 dark:text-gray-300 leading-tight">
+                    <tr>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">PO Number</th>
+                      <th class="px-2 py-2.5 font-semibold text-center">Item</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Material No</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Part No</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Confirmed ARIBA</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Date Finished (Plan)</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center">Actual Finished</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center min-w-[180px]">Comparison Summary</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ariba-comparison-tbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2D. Weekly & Monthly Purchasing Overview -->
+            <div x-show="activePurSubTab === 'period'" style="display: none;" id="purchasingPeriodSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Weekly &amp; Monthly Purchasing Overview</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Summary of Purchasing values, payments made, remaining dues, and fees.</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" id="btnPurPeriodWeekly" onclick="window.setPurchasingPeriodMode('weekly')" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-brand-500 text-white transition-colors">Weekly</button>
+                  <button type="button" id="btnPurPeriodMonthly" onclick="window.setPurchasingPeriodMode('monthly')" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 transition-colors">Monthly</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 sm:p-5 bg-gray-50/70 dark:bg-gray-800/30 border-b border-gray-100 dark:border-gray-800">
+                <a href="data-tables.html?tab=purchasing&amp;period=this_week" class="block rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 space-y-1 hover:border-brand-500 hover:shadow-sm transition-all cursor-pointer">
+                  <div class="flex justify-between text-xs text-gray-500"><span>This Week &rarr;</span><span id="pur-kpi-tw-cnt" class="font-bold text-brand-500">0 items</span></div>
+                  <div id="pur-kpi-tw-val" class="text-lg font-bold text-gray-900 dark:text-white truncate">Rp 0</div>
+                  <div class="text-xs text-gray-500">Payment Settled: <span id="pur-kpi-tw-paid" class="font-semibold text-blue-600 dark:text-blue-400">Rp 0</span></div>
+                </a>
+                <a href="data-tables.html?tab=purchasing&amp;period=last_week" class="block rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 space-y-1 hover:border-brand-500 hover:shadow-sm transition-all cursor-pointer">
+                  <div class="flex justify-between text-xs text-gray-500"><span>Last Week &rarr;</span><span id="pur-kpi-lw-cnt" class="font-bold text-gray-600 dark:text-gray-300">0 items</span></div>
+                  <div id="pur-kpi-lw-val" class="text-lg font-bold text-gray-900 dark:text-white truncate">Rp 0</div>
+                  <div class="text-xs text-gray-500">Payment Settled: <span id="pur-kpi-lw-paid" class="font-semibold text-blue-600 dark:text-blue-400">Rp 0</span></div>
+                </a>
+                <a href="data-tables.html?tab=purchasing&amp;period=this_month" class="block rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 space-y-1 hover:border-brand-500 hover:shadow-sm transition-all cursor-pointer">
+                  <div class="flex justify-between text-xs text-gray-500"><span>This Month &rarr;</span><span id="pur-kpi-tm-cnt" class="font-bold text-brand-500">0 items</span></div>
+                  <div id="pur-kpi-tm-val" class="text-lg font-bold text-gray-900 dark:text-white truncate">Rp 0</div>
+                  <div class="text-xs text-gray-500">Payment Settled: <span id="pur-kpi-tm-paid" class="font-semibold text-blue-600 dark:text-blue-400">Rp 0</span></div>
+                </a>
+                <a href="data-tables.html?tab=purchasing&amp;period=last_month" class="block rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 space-y-1 hover:border-brand-500 hover:shadow-sm transition-all cursor-pointer">
+                  <div class="flex justify-between text-xs text-gray-500"><span>Last Month &rarr;</span><span id="pur-kpi-lm-cnt" class="font-bold text-gray-600 dark:text-gray-300">0 items</span></div>
+                  <div id="pur-kpi-lm-val" class="text-lg font-bold text-gray-900 dark:text-white truncate">Rp 0</div>
+                  <div class="text-xs text-gray-500">Payment Settled: <span id="pur-kpi-lm-paid" class="font-semibold text-blue-600 dark:text-blue-400">Rp 0</span></div>
+                </a>
+              </div>
+
+              <div class="overflow-x-auto lg:overflow-x-visible">
+                <table class="w-full table-auto text-left text-xs text-gray-500 dark:text-gray-400">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-[11px] uppercase text-gray-700 dark:text-gray-300 leading-tight">
+                    <tr>
+                      <th class="px-2.5 py-2.5 font-semibold text-center whitespace-nowrap">Payment Date</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center whitespace-nowrap">PO - PO Item</th>
+                      <th class="px-2.5 py-2.5 font-semibold text-center whitespace-nowrap">Material No</th>
+                      <th class="px-2.5 py-2.5 font-semibold w-[22%] max-w-[200px]">Material Description</th>
+                      <th class="px-3 py-2.5 font-semibold text-center min-w-[110px]">Total Price</th>
+                      <th class="px-3 py-2.5 font-semibold text-center min-w-[115px]">Payment Settled</th>
+                      <th class="px-3 py-2.5 font-semibold text-center min-w-[105px]">Total Fees</th>
+                      <th class="px-3 py-2.5 font-semibold text-center min-w-[120px]">Total Remaining Due</th>
+                    </tr>
+                  </thead>
+                  <tbody id="purchasing-period-tbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            </div>
+            <!-- ======================== PURCHASING TAB END ======================== -->
+
+            <!-- ======================== 3. INVESTOR TAB ======================== -->
+            <div x-show="activeDashTab === 'investor'" style="display: none;" x-transition class="space-y-6">
+
+            <!-- Investor Aging -->
+            <div id="investorAlertsSection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-4 sm:px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Investor Aging</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Tracks unpaid investor returns across overdue, upcoming maturity dates, and aging periods.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                  <select id="filter-inv-aging" class="form-select-cti-sm">
+                    <option value="all">All Unpaid</option>
+                    <option value="due_month" selected>Due This Month &amp; Overdue</option>
+                    <option value="overdue">Overdue Only</option>
+                    <option value="due_7">Due &le; 7 Days</option>
+                    <option value="due_30">Due &le; 30 Days</option>
+                    <option value="ago_31">31 Days Ago</option>
+                    <option value="ago_90">90 Days Ago</option>
+                    <option value="ago_365">365 Days Ago</option>
+                  </select>
+                  <span id="badge-inv-overdue" class="inline-flex items-center gap-1 rounded-full bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300 px-3 py-1">Overdue: 0</span>
+                  <span id="badge-inv-month" class="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 px-3 py-1">Due This Month: 0</span>
+                  <a href="status-update.html?tab=investor" class="text-xs font-semibold text-brand-500 hover:text-brand-600 whitespace-nowrap">Update Investor Status &rarr;</a>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                    <tr>
+                      <th class="px-4 sm:px-5 py-3 font-semibold">Nama Investor</th>
+                      <th class="px-4 sm:px-5 py-3 font-semibold text-center">No Saham/Register</th>
+                      <th class="px-4 sm:px-5 py-3 font-semibold text-center">Tanggal Pelunasan</th>
+                      <th class="px-4 sm:px-5 py-3 font-semibold text-center">Status</th>
+                      <th class="px-4 sm:px-5 py-3 font-semibold text-center">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="investor-alerts-tbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Purchasing Fee Summary -->
+            <div id="purchasingFeesSummarySection" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+              <div class="px-4 sm:px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Purchasing Fee Summary</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Clear overview of commission fees, recipients, payment status/dates, packing, delivery, and official meeting costs per PO Item.</p>
+                </div>
+                <a href="data-tables.html?tab=purchasing" class="text-xs font-semibold text-brand-500 hover:text-brand-600 whitespace-nowrap">View All Purchasing Data &rarr;</a>
+              </div>
+
+              <!-- Fee KPI Strip -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 sm:p-5 bg-gray-50/70 dark:bg-gray-800/30 border-b border-gray-100 dark:border-gray-800">
+                <div class="rounded-xl border border-brand-200 bg-white dark:border-brand-500/30 dark:bg-gray-900 p-4 space-y-1">
+                  <span class="text-[11px] font-bold uppercase text-brand-600 dark:text-brand-400 block">Grand Total All Fees</span>
+                  <div id="fee-sum-all" class="text-xl font-extrabold text-gray-900 dark:text-white truncate">Rp 0</div>
+                  <div id="fee-sum-count" class="text-[11px] text-gray-500">0 PO items with fees</div>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 space-y-1">
+                  <span class="text-[11px] font-bold uppercase text-gray-500 block">User 1 Commissions</span>
+                  <div id="fee-sum-u1" class="text-xl font-bold text-blue-600 dark:text-blue-400 truncate">Rp 0</div>
+                  <div id="fee-sum-u1-status" class="text-[11px] text-gray-500">0 paid · 0 pending date</div>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 space-y-1">
+                  <span class="text-[11px] font-bold uppercase text-gray-500 block">User 2 Commissions</span>
+                  <div id="fee-sum-u2" class="text-xl font-bold text-indigo-600 dark:text-indigo-400 truncate">Rp 0</div>
+                  <div id="fee-sum-u2-status" class="text-[11px] text-gray-500">0 paid · 0 pending date</div>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 space-y-1">
+                  <span class="text-[11px] font-bold uppercase text-gray-500 block">Packing, Delivery &amp; Meeting</span>
+                  <div id="fee-sum-other" class="text-xl font-bold text-gray-800 dark:text-white truncate">Rp 0</div>
+                  <div id="fee-sum-other-sub" class="text-[11px] text-gray-500 truncate">Pack: Rp 0 · Deliv: Rp 0 · Meet: Rp 0</div>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs text-gray-500 dark:text-gray-400">
+                  <thead class="bg-gray-50 dark:bg-gray-800/50 text-[11px] uppercase text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                    <tr>
+                      <th class="px-4 py-3 font-semibold text-center">PO &amp; Item</th>
+                      <th class="px-4 py-3 font-semibold">Material / Item Detail</th>
+                      <th class="px-4 py-3 font-semibold text-center">Qty</th>
+                      <th class="px-4 py-3 font-semibold text-center">User 1 Fee (Recipient &amp; Date)</th>
+                      <th class="px-4 py-3 font-semibold text-center">User 2 Fee (Recipient &amp; Date)</th>
+                      <th class="px-4 py-3 font-semibold text-center">Logistics &amp; Meeting Fees</th>
+                      <th class="px-4 py-3 font-semibold text-center">Total Fee</th>
+                    </tr>
+                  </thead>
+                  <tbody id="purchasing-fees-tbody" class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            </div>
+            <!-- ======================== INVESTOR TAB END ======================== -->
+
           </div>
         </main>
+      </div>
+    </div>
+
+    <!-- Manual Credit Update Modal -->
+    <div id="creditUpdateModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 hidden opacity-0 transition-opacity duration-300 p-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full max-h-[90vh] shadow-xl transform scale-95 transition-transform duration-300 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <h3 class="text-xl font-bold text-gray-900 dark:text-white">Update Credit Balance</h3>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Manually adjust Total Limit or Used / Available balance for a credit category.</p>
+        </div>
+        <div class="p-6 flex-1 min-h-0 overflow-y-auto">
+          <form id="creditUpdateForm" class="flex flex-col gap-4" onsubmit="window.submitCreditUpdate(event)">
+            <div>
+              <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Credit Category</label>
+              <select id="creditModalCategory" class="form-input-cti w-full bg-white dark:bg-gray-900" onchange="window.onCreditCategoryChange(this.value)">
+                <option value="SCF">SCF</option>
+                <option value="Plafond">Plafond</option>
+                <option value="Rekening Koran">Rekening Koran</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Total Limit Balance</label>
+              <input type="text" inputmode="decimal" id="creditModalLimit" class="form-input-cti w-full format-num" required />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Used Balance</label>
+              <input type="text" inputmode="decimal" id="creditModalUsed" class="form-input-cti w-full format-num" required />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-brand-500 mb-1">Available Balance (Current)</label>
+              <input type="text" inputmode="decimal" id="creditModalAvailable" class="form-input-cti w-full font-bold text-brand-600 format-num" />
+              <span class="text-[11px] text-gray-500">Editing Used updates Available, and editing Available updates Used automatically.</span>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
+              <input type="text" id="creditModalNotes" class="form-input-cti w-full" placeholder="Optional update reason..." />
+            </div>
+          </form>
+        </div>
+        <div class="p-5 border-t border-gray-100 dark:border-gray-800 shrink-0 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/50">
+          <button type="button" onclick="window.closeModal('creditUpdateModal')" class="px-5 py-2.5 text-sm font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">Cancel</button>
+          <button type="submit" form="creditUpdateForm" class="px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-sm">Save Credit</button>
+        </div>
       </div>
     </div>
   </body>
